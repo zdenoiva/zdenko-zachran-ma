@@ -1,19 +1,22 @@
 {
-  "version": "2.41",
-  "tag": "v2.41",
-  "publishedAt": "2026-12-02T07:32:48Z",
+  "version": "2.42",
+  "tag": "v2.42",
+  "publishedAt": "2026-12-02T07:47:31Z",
   "pageUrl": "https://zdenoiva.github.io/zdenko-zachran-ma/",
-  "portableUrl": "https://github.com/zdenoiva/zdenko-zachran-ma/releases/download/v2.41/ZachranaDisku.exe",
-  "installerUrl": "https://github.com/zdenoiva/zdenko-zachran-ma/releases/download/v2.41/ZachranaDisku-Setup-2.41.exe",
-  "sha256": "e3e3c454bddded5978fbc5f54e3d5aa0432bf8cc12d98ab5c1bcc2f67757c590",
-  "installerSha256": "66b9c4b21dfaf256a0854d1f8dee20566ee4baf5755b22c3ad533765be08b60a",
-  "size": 52421145,
-  "installerSize": 47378828,
+  "portableUrl": "https://github.com/zdenoiva/zdenko-zachran-ma/releases/download/v2.42/ZachranaDisku.exe",
+  "installerUrl": "https://github.com/zdenoiva/zdenko-zachran-ma/releases/download/v2.42/ZachranaDisku-Setup-2.42.exe",
+  "sha256": "b88249527856f5efaadaa33c391fb49e1a6f243a0b98cadbadfdd3b2046f5cf9",
+  "installerSha256": "567fd5278bd629c16e35a570f5319a2fefa01ea0ef2f39ac41d048fb9d594116",
+  "size": 52423198,
+  "installerSize": 47381714,
   "changelog": [
-    "**Automatické obnovenie zoznamu po pripojení/odpojení USB disku**:",
-    "appka reaguje na `WM_DEVICECHANGE` a po 1,5 s obnoví zoznam diskov,",
-    "už netreba ručne klikať „Obnoviť zoznam“ po zapojení disku",
-    "Overené: WD1600HLFS cez ASMedia ASM1153 sa v katalógu zobrazí ako",
-    "BitLocker rozpoznanie z 2.40 zostáva."
+    "**Nová akcia v Sprievodcovi: „Záchrana sektorov…“** pre HDD s nestabilnými",
+    "najprv spustí **plný sken povrchu celého disku** (len čítanie)",
+    "po skene ponúkne opravu vadných sektorov",
+    "oprava je drevitalize-style: viacnásobné čítanie, záloha čitateľných dát,",
+    "disk sa počas zápisu dočasne odpojí, potom sa vráti online",
+    "Akcia sa neponúka pre SSD/NVMe, BitLocker ani systémový disk; pri systémovom",
+    "Pred akciou program výslovne upozorní: najprv skopírovať dôležité súbory,",
+    "Overené: `--diagnosedisk 1` hlási akcie"
   ]
 }
