@@ -27,6 +27,22 @@ public static class DiskCatalog
 
         if (diskDoc is null || partDoc is null)
         {
+            // PowerShell je zablokovaný alebo zlyhal. Skúsime WMI (bez powershell.exe).
+            try
+            {
+                var native = await WmiCatalog.LoadPartitionsAsync(ct, includeHidden)
+                    .ConfigureAwait(false);
+                if (native.Count > 0)
+                {
+                    Log.Warn("Zoznam diskov načítaný cez WMI fallback (PowerShell nie je dostupný).");
+                    return native;
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.Warn("WMI fallback zlyhal: " + ex.Message);
+            }
+
             var fallback = await FallbackByVolumesAsync(ct).ConfigureAwait(false);
             var extra = await PhysicalDiskCatalog.LoadAsync(ct).ConfigureAwait(false);
             var known = fallback.Select(p => p.DiskNumber).ToHashSet();

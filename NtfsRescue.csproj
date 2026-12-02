@@ -11,7 +11,7 @@
     <RootNamespace>NtfsRescue</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>app.ico</ApplicationIcon>
-    <Version>2.45.0</Version>
+    <Version>2.46.0</Version>
     <Company>Zdenko Ivančík</Company>
     <Product>Zdenko, zachráň ma!</Product>
     <AssemblyTitle>Zdenko, zachráň ma!</AssemblyTitle>
@@ -25,6 +25,10 @@
     <Compile Remove="publish\**" />
     <EmbeddedResource Include="app-icon-64.png" LogicalName="NtfsRescue.app-icon-64.png" />
     <EmbeddedResource Include="app.ico" LogicalName="NtfsRescue.app.ico" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="System.Management" Version="10.0.0" />
   </ItemGroup>
 
 </Project>

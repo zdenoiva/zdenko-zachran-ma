@@ -36,6 +36,8 @@ public static class SurfaceRepairService
         if (!safety.Allowed)
             throw new InvalidOperationException(safety.Reason);
 
+        PowerShellProbe.Require("oprava povrchu");
+
         var result = new SurfaceRepairResult();
         if (badSectors.Count == 0)
         {

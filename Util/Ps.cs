@@ -4,10 +4,12 @@ namespace NtfsRescue.Util;
 
 public static class Ps
 {
-    private const string Exe = "powershell.exe";
+    private static string Exe => PowerShellProbe.PowerShellPath;
 
     public static async Task<string?> RunAsync(string script, CancellationToken ct, int timeoutMs = 60000)
     {
+        if (!PowerShellProbe.EnsureChecked()) return null;
+
         try
         {
             var result = await ProcessRunner.RunAsync(

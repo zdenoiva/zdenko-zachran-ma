@@ -1,5 +1,30 @@
 # Zdenko, zachráň ma! — changelog
 
+## [2.46] - 2026-12-02
+
+- **Fallback enumerácie cez WMI**: ak je Windows PowerShell zablokovaný
+  (GPO/AppLocker) alebo zlyhá, disky a partície sa načítajú cez
+  `root\Microsoft\Windows\Storage` bez `powershell.exe`.
+  - nová závislosť `System.Management` 10.0.0 (MIT)
+  - rozpoznanie NTFS/FAT32/BitLocker/ReFS a cudzích filesystémov funguje aj
+    v tomto režime
+  - veľkosť sektora sa berie z WMI (`LogicalSectorSize`)
+- **Obmedzený režim len na čítanie**:
+  - ak PowerShell chýba, aplikácia zobrazí žltý banner a v hlave okna
+  - čítanie, diagnostika, SMART, skenovanie povrchu a záchrana súborov fungujú
+  - oprava zápisom, vymazanie disku a vytvorenie partície sú zablokované
+    v UI aj v službách s jasným vysvetlením
+  - `--nopowershell` vynúti tento režim na testovanie
+- **Rýchly test PowerShellu**: `PowerShellProbe` zistí blokovanie do 8 s a
+  výsledok si zapamätá, takže aplikácia nečaká 30 s na každý príkaz.
+- **Čestné S.M.A.R.T. pri RAID/VMD/Storage Spaces**: ak per-disk SMART nie je
+  dostupný, Sprievodca to vysvetlí a neponúka falošnú opravu.
+- Kontrola prostredia už nevyžaduje PowerShell, ak je dostupný WMI fallback;
+  povinné zostávajú len systémové nástroje a administrátorské práva.
+- Overené: `--selftest`, `--uismoke`, `--nopowershell --catalog`,
+  `--nopowershell --diagnosedisk 1`, `--nopowershell --checkenv` a UI
+  screenshoty Disk/Povrch v obmedzenom režime.
+
 ## [2.45] - 2026-12-02
 
 - **Detekcia ReFS a cudzích filesystémov**:

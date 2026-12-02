@@ -37,6 +37,8 @@ public static class DiskEraser
         if (safety.NeedsExtraConfirmation)
             log(safety.Reason);
 
+        PowerShellProbe.Require("vymazanie disku");
+
         if (disk.Size <= 0)
             throw new InvalidOperationException("Neznáma veľkosť disku.");
 

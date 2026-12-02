@@ -33,6 +33,15 @@ prevzatý.
 
 Použitá ako verejná špecifikácia pri implementácii vlastného FAT32 parsera.
 
+## System.Management (.NET)
+
+- Project: https://github.com/dotnet/runtime
+- Author: .NET Foundation
+- License: MIT
+
+Použitý na čítanie diskov a partícií cez WMI (`root\Microsoft\Windows\Storage`),
+keď nie je dostupný Windows PowerShell.
+
 ## Inno Setup
 
 - Project: https://jrsoftware.org/isinfo.php

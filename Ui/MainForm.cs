@@ -106,6 +106,11 @@ public sealed class MainForm : Form
             await _surface.ReloadAsync();
         };
 
+        if (!_smoke && !AppState.SafeMode && PowerShellProbe.IsUnavailable)
+        {
+            AppState.SafeMode = true;
+            AppState.SafeModeReason = PowerShellProbe.Reason;
+        }
         BuildUi();
         if (!_smoke)
         {
@@ -356,6 +361,24 @@ public sealed class MainForm : Form
 
         stack.Controls.Add(titleRow, 0, 0);
         stack.Controls.Add(controls, 0, 1);
+
+        if (AppState.SafeMode)
+        {
+            stack.RowCount = 3;
+            stack.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            var safe = new Label
+            {
+                Text = "PowerShell je zablokovaný – čítanie, skenovanie a záchrana súborov fungujú; " +
+                       "oprava zápisom a vymazanie disku nie sú v tomto režime dostupné.",
+                AutoSize = true,
+                ForeColor = Color.FromArgb(255, 226, 150),
+                BackColor = Color.Transparent,
+                Font = new Font("Segoe UI Semibold", 8.5f),
+                Margin = new Padding(0, 8, 0, 0)
+            };
+            stack.Controls.Add(safe, 0, 2);
+        }
+
         panel.Controls.Add(stack);
         return panel;
     }

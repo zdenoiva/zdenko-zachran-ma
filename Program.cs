@@ -14,6 +14,9 @@ internal static class Program
     {
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
 
+        if (args.Any(a => a.Equals("--nopowershell", StringComparison.OrdinalIgnoreCase)))
+            Environment.SetEnvironmentVariable("ZDENKO_NO_POWERSHELL", "1");
+
         try
         {
             Directory.CreateDirectory(AppPaths.Logs);
@@ -1050,6 +1053,12 @@ internal static class Program
                     Log.Warn("Kontrola prostredia sa nedokončila úplne; pri ďalšom spustení sa skúsi znova.");
                 }
             }
+
+            AppState.SafeMode = !PowerShellProbe.EnsureChecked();
+            AppState.SafeModeReason = PowerShellProbe.Reason;
+            if (AppState.SafeMode)
+                Log.Warn("PowerShell nie je dostupný; aplikácia beží v obmedzenom režime. " +
+                         AppState.SafeModeReason);
 
             Application.Run(new MainForm());
             return 0;

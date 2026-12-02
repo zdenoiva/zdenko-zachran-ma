@@ -27,6 +27,7 @@ internal static class SelfTest
         TestUnsupportedImage();
         TestUnsupportedDiagnosis();
         TestSystemFileDetection();
+        TestWmiFallback();
         TestUpdates();
         TestBootParsing();
         TestImageCopy();
@@ -392,6 +393,30 @@ internal static class SelfTest
         Check(!report.Actions.Contains(RecommendedAction.TryNtfs) &&
               !report.Actions.Contains(RecommendedAction.TryFat32),
             "Pre ReFS sa neponúka NTFS/FAT32");
+    }
+
+    private static void TestWmiFallback()
+    {
+        try
+        {
+            Check(WmiCatalog.IsAvailable, "WMI Storage provider je dostupný");
+            var parts = WmiCatalog.LoadPartitionsAsync(CancellationToken.None, includeHidden: true)
+                .GetAwaiter().GetResult();
+            Check(parts.Count > 0, "WMI fallback načítal disky");
+            Check(parts.Any(p => p.DiskSize > 0 && p.SectorSize is 512 or 1024 or 2048 or 4096),
+                "WMI fallback má veľkosť a veľkosť sektora");
+            if (Environment.IsPrivilegedProcess)
+            {
+                Check(parts.Any(p => p.FileSystem is FileSystemKind.Ntfs or FileSystemKind.Fat32 or
+                                     FileSystemKind.ExFat or FileSystemKind.ReFs),
+                    "WMI fallback rozpozná filesystém");
+            }
+        }
+        catch (Exception ex)
+        {
+            Lines.Add("FAIL WMI fallback: " + ex);
+            _failed++;
+        }
     }
 
     private static void TestSmartText()

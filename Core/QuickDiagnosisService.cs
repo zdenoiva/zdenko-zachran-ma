@@ -192,6 +192,36 @@ public static class QuickDiagnosisService
                 report.Severity = DiagnosisSeverity.Warning;
         }
 
+        if (!report.SmartAvailable &&
+            (WriteSafety.IsVirtualOrRaid(partition.BusType) ||
+             WriteSafety.IsVirtualOrRaid(report.Smart?.Interface ?? "")))
+        {
+            report.SmartText = "S.M.A.R.T: nedostupný – disk je za RAID/VMD/Storage Spaces radičom. " +
+                               "Per-disk S.M.A.R.T. nie je dostupný.";
+            report.Details +=
+                "\n\nS.M.A.R.T. pre tento disk nie je dostupný, pretože je za RAID/VMD/Storage Spaces " +
+                "radičom. Program preto neponúka falošnú opravu ani vymazanie; použite nástroj výrobcu " +
+                "alebo správcu RAID radiča.";
+        }
+
+        if (!PowerShellProbe.IsAvailable)
+        {
+            void Disable(RecommendedAction action)
+            {
+                if (report.Actions.Contains(action) && !report.DisabledActions.Contains(action))
+                    report.DisabledActions.Add(action);
+            }
+
+            Disable(RecommendedAction.RecoverUnstable);
+            Disable(RecommendedAction.CreatePartition);
+            Disable(RecommendedAction.AssignLetter);
+
+            report.Details +=
+                "\n\nObmedzený režim: Windows PowerShell je zablokovaný. Čítanie, diagnostika, " +
+                "skenovanie a záchrana súborov fungujú; oprava zápisom, vymazanie disku a " +
+                "vytvorenie partície nie sú dostupné.";
+        }
+
         return report;
     }
 

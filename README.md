@@ -1,6 +1,6 @@
 # Zdenko, zachráň ma!
 
-**Verzia 2.45** · © 2026 **Zdenko Ivančík**
+**Verzia 2.46** · © 2026 **Zdenko Ivančík**
 
 Nekomerčné použitie je povolené. **Komerčné použitie je možné len s výslovným
 súhlasom autora.**
@@ -9,10 +9,15 @@ Windows aplikácia na záchranu a opravu diskov. Zameraná na **NTFS** a **FAT32
 Program sám zistí, čo sa na disku nachádza, a navrhne ďalší krok. Nič nemení bez
 potvrdenia.
 
+Ak je Windows PowerShell na počítači zablokovaný (GPO/AppLocker), program sa
+prepne do **obmedzeného režimu**: disky načíta cez WMI, čítanie, diagnostika,
+skenovanie a záchrana súborov fungujú; oprava zápisom, vymazanie disku a
+vytvorenie partície sú dostupné len s PowerShellom.
+
 - GitHub: <https://github.com/zdenoiva/zdenko-zachran-ma>
 - Releases: <https://github.com/zdenoiva/zdenko-zachran-ma/releases>
 - Stránka na stiahnutie: <https://zdenoiva.github.io/zdenko-zachran-ma/>
-- Aktuálna verzia: **2.45**
+- Aktuálna verzia: **2.46**
 
 ## Inštalácia alebo prenosné spustenie
 
@@ -20,7 +25,7 @@ potvrdenia.
   - **jeden súbor**, self-contained, nepotrebuje .NET ani inštaláciu
   - skopírujte ho na iný počítač a spustite
   - všetky potrebné natívne knižnice sa rozbalia dočasne automaticky
-- **Inštalátor:** `dist\ZachranaDisku-Setup-2.45.exe`
+- **Inštalátor:** `dist\ZachranaDisku-Setup-2.46.exe`
   - po spustení ponúkne dve možnosti:
     - **Nainštalovať do počítača** (Program Files, Štart, odinštalovanie cez
       Nastavenia → Aplikácie)
@@ -261,7 +266,7 @@ winget install JRSoftware.InnoSetup
 .\make-installer.ps1
 ```
 
-Výsledok: `dist\ZachranaDisku-Setup-2.45.exe`.
+Výsledok: `dist\ZachranaDisku-Setup-2.46.exe`.
 
 ## Vydanie novej verzie
 
@@ -284,7 +289,7 @@ Potom commitnite a pushnite `latest.json` a `CHANGELOG.md`:
 
 ```powershell
 git add latest.json CHANGELOG.md
-git commit -m "Release v2.45"
+git commit -m "Release v2.46"
 git push
 ```
 

@@ -57,12 +57,13 @@ public static class PrerequisiteChecker
             Ok = admin
         });
 
-        // 3. Windows PowerShell
-        var psOk = false;
+                // 3. Windows PowerShell
+        var wmiOk = WmiCatalog.EnsureAvailable();
+        var psOk = PowerShellProbe.EnsureChecked(10000);
         var psDetail = "powershell.exe sa nenašiel.";
-        if (File.Exists(PowerShellPath))
+        if (psOk && File.Exists(PowerShellPath))
         {
-            if (log is not null) log("Kontrolujem Windows PowerShell…");
+            if (log is not null) log("Kontrolujem Windows PowerShell");
             var r = await ProcessRunner.RunAsync(PowerShellPath,
                 new[] { "-NoProfile", "-NonInteractive", "-Command", "$PSVersionTable.PSVersion.ToString()" },
                 null, ct, 20000).ConfigureAwait(false);
@@ -70,14 +71,22 @@ public static class PrerequisiteChecker
             psOk = r.ExitCode == 0 && text.Length > 0;
             psDetail = psOk ? $"Verzia {text}" : "PowerShell sa nepodarilo spustiť.";
         }
+        else if (!psOk)
+        {
+            psDetail = wmiOk
+                ? "PowerShell je zablokovaný alebo nedostupný. Enumerácia diskov pobeží cez WMI. " +
+                  "Čítanie a záchrana súborov fungujú; oprava zápisom a vymazanie disku nie sú dostupné."
+                : "PowerShell sa nepodarilo spustiť a WMI fallback nie je dostupný. " +
+                  PowerShellProbe.Reason;
+        }
         items.Add(new PrerequisiteItem
         {
             Key = "powershell",
             Title = "Windows PowerShell 5.1",
             Detail = psDetail,
-            Required = true,
+            Required = !wmiOk,
             Ok = psOk,
-            CanFix = !psOk
+            CanFix = !psOk && !wmiOk
         });
 
         // 4. Storage cmdlets
@@ -90,7 +99,7 @@ public static class PrerequisiteChecker
         var storageDetail = "Storage modul nie je dostupný.";
         if (psOk)
         {
-            if (log is not null) log("Kontrolujem Storage cmdlety…");
+            if (log is not null) log("Kontrolujem Storage cmdlety");
             var r = await ProcessRunner.RunAsync(PowerShellPath,
                 new[]
                 {
@@ -107,17 +116,21 @@ public static class PrerequisiteChecker
                 ? "Get-Disk, Get-Partition, Get-Volume, Get-PhysicalDisk, S.M.A.R.T."
                 : "Chýba: " + string.Join(", ", missing);
         }
+        else if (wmiOk)
+        {
+            storageDetail = "PowerShell Storage cmdlety nie sú dostupné; použije sa WMI fallback. " +
+                            "S.M.A.R.T. môže byť obmedzený.";
+        }
         items.Add(new PrerequisiteItem
         {
             Key = "storage",
             Title = "Storage a S.M.A.R.T. cmdlety",
             Detail = storageDetail,
-            Required = true,
+            Required = !wmiOk,
             Ok = storageOk,
-            CanFix = !storageOk
+            CanFix = !storageOk && psOk
         });
-
-        // 5. Systémové nástroje
+// 5. Systémové nástroje
         var tools = new[]
         {
             ("chkdsk.exe", "oprava NTFS/FAT32"),

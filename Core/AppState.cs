@@ -6,6 +6,10 @@ public static class AppState
     private static int _surfaceBusy;
     private static volatile bool _diskBusy;
 
+    /// <summary>PowerShell je nedostupný; aplikácia beží v obmedzenom režime len na čítanie.</summary>
+    public static bool SafeMode { get; set; }
+    public static string SafeModeReason { get; set; } = "";
+
     /// <summary>Prebieha aspoň jedna operácia, ktorá nesmie byť prerušená resetom USB.</summary>
     public static bool Busy => Volatile.Read(ref _surfaceBusy) > 0 || _diskBusy;
 
