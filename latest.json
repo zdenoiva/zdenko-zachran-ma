@@ -1,19 +1,19 @@
 {
-  "version": "2.43",
-  "tag": "v2.43",
-  "publishedAt": "2026-12-02T07:57:41Z",
+  "version": "2.44",
+  "tag": "v2.44",
+  "publishedAt": "2026-12-02T08:14:51Z",
   "pageUrl": "https://zdenoiva.github.io/zdenko-zachran-ma/",
-  "portableUrl": "https://github.com/zdenoiva/zdenko-zachran-ma/releases/download/v2.43/ZachranaDisku.exe",
-  "installerUrl": "https://github.com/zdenoiva/zdenko-zachran-ma/releases/download/v2.43/ZachranaDisku-Setup-2.43.exe",
-  "sha256": "327cc3fe1b0a238b40f97aee91bc9bab03808b460473ead6b91b750ef28e17c1",
-  "installerSha256": "be87d7ba889d195318a650936ed9161d10f38fbdb99ee3d075644cbc0f4e10e8",
-  "size": 52423385,
-  "installerSize": 47382460,
+  "portableUrl": "https://github.com/zdenoiva/zdenko-zachran-ma/releases/download/v2.44/ZachranaDisku.exe",
+  "installerUrl": "https://github.com/zdenoiva/zdenko-zachran-ma/releases/download/v2.44/ZachranaDisku-Setup-2.44.exe",
+  "sha256": "04fb0a0ee13b482cf0267976476104374d4cc35f9dcd439dda0e94823c1e8b0a",
+  "installerSha256": "969066092fdb845b882bb6618297ed8d1a8b909ca9a34691087d5cb4b4dfbbc7",
+  "size": 52423823,
+  "installerSize": 47383894,
   "changelog": [
-    "**Oprava pretekov pri „Záchrane sektorov“**:",
-    "záložka Povrch sa načítavala asynchrónne; akcia mohla vyhodnotiť",
-    "`EnsureLoadedAsync` teraz zdieľa práve prebiehajúce načítanie",
-    "`StartRecoveryAsync` čaká až **8 s** a medzitým skúša znovu načítať",
-    "hláška sa zobrazí až po vypršaní tohto času"
+    "**Sprievodca je scrollovateľný**:",
+    "obsah karty je v `AutoScroll` kontajneri, takže dlhá karta (S.M.A.R.T.",
+    "koleso myši posúva obsah aj vtedy, keď je kurzor nad textom karty",
+    "tlačidlá akcií a spodná poznámka sú dosiahnuteľné scrollovaním",
+    "Netreba roztiahnuť okno; stačí scrollovať."
   ]
 }
