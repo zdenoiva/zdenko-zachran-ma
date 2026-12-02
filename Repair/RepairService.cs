@@ -207,7 +207,7 @@ public static class RepairService
         {
             var chk = await ChkdskRunner.ReadOnlyAsync(letter, log, ct).ConfigureAwait(false);
             outcome.ChkdskExit = chk.ExitCode;
-            outcome.ChkdskFoundErrors = chk.Output.Contains("Errors found", StringComparison.OrdinalIgnoreCase);
+            outcome.ChkdskFoundErrors = chk.ExitCode != 0;
             outcome.Rows.Add(("chkdsk exit", $"{chk.ExitCode} – {ChkdskRunner.DescribeExitCode(chk.ExitCode)}"));
             outcome.Rows.Add(("chkdsk chyby", outcome.ChkdskFoundErrors ? "nájdené" : "žiadne"));
         }

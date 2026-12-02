@@ -235,7 +235,15 @@ public static class BootRepairService
                 log, ct, throwOnError: false).ConfigureAwait(false);
             if (create.ExitCode != 0 &&
                 !create.Output.Contains("already exists", StringComparison.OrdinalIgnoreCase) &&
-                !create.Output.Contains("už existuje", StringComparison.OrdinalIgnoreCase))
+                !create.Output.Contains("už existuje", StringComparison.OrdinalIgnoreCase) &&
+                !create.Output.Contains("již existuje", StringComparison.OrdinalIgnoreCase) &&
+                !create.Output.Contains("bereits vorhanden", StringComparison.OrdinalIgnoreCase) &&
+                !create.Output.Contains("existe déjà", StringComparison.OrdinalIgnoreCase) &&
+                !create.Output.Contains("existe deja", StringComparison.OrdinalIgnoreCase) &&
+                !create.Output.Contains("już istnieje", StringComparison.OrdinalIgnoreCase) &&
+                !create.Output.Contains("juz istnieje", StringComparison.OrdinalIgnoreCase) &&
+                !create.Output.Contains("már létezik", StringComparison.OrdinalIgnoreCase) &&
+                !create.Output.Contains("mar letezik", StringComparison.OrdinalIgnoreCase))
                 log("Ramdisk options: " + create.Output.Trim());
 
             await RunAsync(bcdedit,

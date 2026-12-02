@@ -98,14 +98,28 @@ public static class SystemFileService
             text.Contains("nenaslo sa ziadne poskodenie") ||
             text.Contains("bez poskodenia") ||
             text.Contains("nebylo zjisteno poskozeni") ||
-            text.Contains("zadne poskozeni"))
+            text.Contains("zadne poskozeni") ||
+            text.Contains("keine komponentenspeicherbeschadigung") ||
+            text.Contains("keine beschadigung") ||
+            text.Contains("aucune corruption") ||
+            text.Contains("brak uszkodzen") ||
+            text.Contains("nincs korrupcio") ||
+            text.Contains("nessuna corruzione") ||
+            text.Contains("sin corrupcion"))
             return false;
 
         if (text.Contains("repairable") ||
             text.Contains("poskoden") ||
             text.Contains("opravitel") ||
             text.Contains("corruption") ||
-            text.Contains("corrupt"))
+            text.Contains("corrupt") ||
+            text.Contains("beschadigt") ||
+            text.Contains("beschadig") ||
+            text.Contains("uszkodzen") ||
+            text.Contains("korrupcio") ||
+            text.Contains("corrompu") ||
+            text.Contains("corrotto") ||
+            text.Contains("corrupto"))
             return true;
 
         // 3010 znamená úspech s požiadavkou na reštart, nie poškodenie.
@@ -120,7 +134,13 @@ public static class SystemFileService
                text.Contains("could not perform") ||
                text.Contains("nepodarilo sa opravit") ||
                (text.Contains("nezda") && text.Contains("opravit")) ||
-               text.Contains("nedokazalo opravit");
+               text.Contains("nedokazalo opravit") ||
+               text.Contains("konnte nicht repariert") ||
+               text.Contains("impossible de reparer") ||
+               text.Contains("nie mozna naprawic") ||
+               text.Contains("nem sikerult javitani") ||
+               text.Contains("impossibile riparare") ||
+               text.Contains("no se pudo reparar");
     }
 
     private static string Normalize(string value)

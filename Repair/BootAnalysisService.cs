@@ -494,8 +494,19 @@ public static class BootAnalysisService
             var result = await ProcessRunner.RunAsync(reagent, new[] { "/info" }, null, ct, 20000)
                 .ConfigureAwait(false);
             analysis.ReagentStatus = result.Output;
-            analysis.WinReRegistered = result.Output.Contains("Enabled", StringComparison.OrdinalIgnoreCase) ||
-                                       result.Output.Contains("Zapnut", StringComparison.OrdinalIgnoreCase);
+            var status = result.Output.ToLowerInvariant();
+            bool disabled = status.Contains("disabled") ||
+                            status.Contains("deaktiviert") ||
+                            status.Contains("vypnut") ||
+                            status.Contains("désactivé") ||
+                            status.Contains("desactive") ||
+                            status.Contains("wyłącz") ||
+                            status.Contains("wylacz") ||
+                            status.Contains("letilt") ||
+                            status.Contains("disabilitato") ||
+                            status.Contains("deshabilitado");
+            analysis.WinReRegistered = result.ExitCode == 0 &&
+                                       !string.IsNullOrWhiteSpace(status) && !disabled;
         }
         catch (Exception ex)
         {

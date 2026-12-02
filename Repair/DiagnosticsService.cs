@@ -120,9 +120,9 @@ public static class DiagnosticsService
                 var chk = await ChkdskRunner.ReadOnlyAsync(letter, line => log(line), ct).ConfigureAwait(false);
                 result.ChkdskExit = chk.ExitCode;
                 Row("chkdsk exit", $"{chk.ExitCode} – {ChkdskRunner.DescribeExitCode(chk.ExitCode)}");
-                Row("chkdsk výsledok", chk.Output.Contains("Errors found", StringComparison.OrdinalIgnoreCase)
-                    ? "nájdené chyby"
-                    : chk.ExitCode == 0 ? "bez chýb" : "pozri protokol");
+                Row("chkdsk výsledok", chk.ExitCode == 0
+                    ? "bez chýb"
+                    : "nájdené chyby / pozri protokol");
             }
             catch (OperationCanceledException) { throw; }
             catch (Exception ex)
@@ -155,27 +155,21 @@ public static class DiagnosticsService
         return result;
     }
 
-    public static async Task<bool?> QueryDirtyAsync(char letter, Action<string>? log, CancellationToken ct)
+    public static Task<bool?> QueryDirtyAsync(char letter, Action<string>? log,
+        CancellationToken ct)
     {
+        ct.ThrowIfCancellationRequested();
         try
         {
-            var r = await ProcessRunner.RunAsync(
-                Path.Combine(Environment.SystemDirectory, "fsutil.exe"),
-                new[] { "dirty", "query", $"{letter}:" },
-                null, ct, 30000).ConfigureAwait(false);
-
-            if (r.ExitCode != 0) return null;
-            var text = r.Output.Trim();
-            if (text.Length == 0) return null;
-            if (text.Contains("is not dirty", StringComparison.OrdinalIgnoreCase)) return false;
-            if (text.Contains("is dirty", StringComparison.OrdinalIgnoreCase)) return true;
-            if (text.Contains("dirty", StringComparison.OrdinalIgnoreCase)) return true;
-            return false;
+            var value = VolumeDirty.Query(letter);
+            if (value is null)
+                log?.Invoke("Dirty bit sa nepodarilo zistiť (FSCTL_IS_VOLUME_DIRTY).");
+            return Task.FromResult(value);
         }
         catch (Exception ex)
         {
             log?.Invoke("Dirty bit sa nepodarilo zistiť: " + ex.Message);
-            return null;
+            return Task.FromResult<bool?>(null);
         }
     }
 }

@@ -29,6 +29,8 @@ internal static class SelfTest
         TestSystemFileDetection();
         TestWmiFallback();
         TestDiskPartRunner();
+        TestVolumeDirty();
+        TestLocaleSafeParsing();
         TestUpdates();
         TestBootParsing();
         TestImageCopy();
@@ -436,6 +438,37 @@ internal static class SelfTest
             Lines.Add("FAIL diskpart: " + ex);
             _failed++;
         }
+    }
+
+    private static void TestVolumeDirty()
+    {
+        if (!Environment.IsPrivilegedProcess) return;
+        try
+        {
+            var value = VolumeDirty.Query('C');
+            Check(value is not null, "Dirty bit cez FSCTL_IS_VOLUME_DIRTY");
+        }
+        catch (Exception ex)
+        {
+            Lines.Add("FAIL dirty bit: " + ex);
+            _failed++;
+        }
+    }
+
+    private static void TestLocaleSafeParsing()
+    {
+        Check(!SystemFileService.DetectIssue(
+                "Keine Komponentenspeicherbeschädigung erkannt.", 0),
+            "Nemecké 'bez poškodenia' sa rozpozná");
+        Check(SystemFileService.DetectIssue(
+                "Die Komponentenspeicherbeschädigung wurde repariert.", 0),
+            "Nemecké 'poškodenie' sa rozpozná");
+        Check(SystemFileService.DetectUnfixed(
+                "Der Vorgang konnte nicht repariert werden."),
+            "Nemecké 'nepodarilo sa opraviť' sa rozpozná");
+        Check(ChkdskRunner.DescribeExitCode(0).Contains("chyby", StringComparison.OrdinalIgnoreCase) ||
+              ChkdskRunner.DescribeExitCode(0).Length > 0,
+            "chkdsk exit kód sa popíše");
     }
 
     private static void TestSmartText()

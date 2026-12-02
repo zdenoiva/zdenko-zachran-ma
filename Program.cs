@@ -188,6 +188,57 @@ internal static class Program
             }
         }
 
+        if (args.Any(a => a.Equals("--diskparttest", StringComparison.OrdinalIgnoreCase)))
+        {
+            var log = Path.Combine(Path.GetTempPath(), "ZdenkoZachranMa-diskparttest.log");
+            try
+            {
+                var value = args.SkipWhile(a => !a.Equals("--diskparttest",
+                        StringComparison.OrdinalIgnoreCase)).Skip(1).FirstOrDefault();
+                if (!int.TryParse(value, out int diskNumber))
+                {
+                    File.WriteAllText(log, "FAIL: chýba číslo disku");
+                    return 3;
+                }
+
+                var disks = DiskInfoCatalog.LoadAsync(CancellationToken.None).GetAwaiter().GetResult();
+                var disk = disks.FirstOrDefault(d => d.Number == diskNumber);
+                if (disk is null)
+                {
+                    File.WriteAllText(log, "FAIL: disk sa nenašiel");
+                    return 4;
+                }
+
+                // Testovací nástroj smie formátovať len virtuálny disk (VHD/VHDX).
+                if (!disk.BusType.Contains("Virtual", StringComparison.OrdinalIgnoreCase))
+                {
+                    File.WriteAllText(log,
+                        $"FAIL: disk {diskNumber} nie je virtuálny (BusType={disk.BusType})");
+                    return 5;
+                }
+
+                var lines = new List<string>();
+                var options = new EraseOptions
+                {
+                    CreatePartition = true,
+                    FileSystem = "NTFS",
+                    PartitionStyle = "GPT",
+                    Letter = null,
+                    Label = "ZDENKO TEST"
+                };
+                DiskPartRunner.ClearAndCreateAsync(diskNumber, options, lines.Add,
+                    CancellationToken.None).GetAwaiter().GetResult();
+                lines.Add("DISKPARTTEST OK");
+                File.WriteAllLines(log, lines);
+                return 0;
+            }
+            catch (Exception ex)
+            {
+                File.WriteAllText(log, "DISKPARTTEST FAIL: " + ex);
+                return 1;
+            }
+        }
+
         if (args.Any(a => a.Equals("--surfacetest", StringComparison.OrdinalIgnoreCase)))
         {
             var log = Path.Combine(Path.GetTempPath(), "ZdenkoZachranMa-surfacetest.log");

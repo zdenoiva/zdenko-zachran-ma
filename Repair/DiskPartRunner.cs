@@ -66,9 +66,7 @@ public static class DiskPartRunner
             await RunAsync($"select disk {diskNumber}\r\n{(offline ? "offline disk" : "online disk")}",
                 log, ct).ConfigureAwait(false);
         }
-        catch (Exception ex) when (
-            (offline && ex.Message.Contains("already offline", StringComparison.OrdinalIgnoreCase)) ||
-            (!offline && ex.Message.Contains("already online", StringComparison.OrdinalIgnoreCase)))
+        catch (Exception ex) when (IsAlreadyState(ex.Message, offline))
         {
             log(offline ? "Disk je už offline." : "Disk je už online.");
         }
@@ -139,14 +137,27 @@ public static class DiskPartRunner
     internal static bool LooksLikeError(string output)
     {
         if (string.IsNullOrWhiteSpace(output)) return false;
-        return output.Contains("error", StringComparison.OrdinalIgnoreCase) ||
-               output.Contains("chyba", StringComparison.OrdinalIgnoreCase) ||
-               output.Contains("zlyhal", StringComparison.OrdinalIgnoreCase) ||
-               output.Contains("failed", StringComparison.OrdinalIgnoreCase) ||
-               output.Contains("invalid", StringComparison.OrdinalIgnoreCase) ||
-               output.Contains("not selected", StringComparison.OrdinalIgnoreCase) ||
-               output.Contains("nie je vybraný", StringComparison.OrdinalIgnoreCase);
+        return ContainsAny(output,
+            "error", "chyba", "zlyhal", "failed", "invalid", "not selected", "nie je vybraný",
+            "fehler", "ungültig", "ungultig", "nicht ausgewählt", "nicht ausgewahlt",
+            "erreur", "non sélectionné", "non selectionne",
+            "błąd", "blad", "nie wybrano",
+            "hiba", "nincs kiválasztva",
+            "errore", "non selezionato",
+            "no seleccionado");
     }
+
+    private static bool IsAlreadyState(string message, bool offline)
+        => offline
+            ? ContainsAny(message, "already offline", "bereits offline", "déjà hors ligne",
+                "deja hors ligne", "już offline", "juz offline", "již offline", "jiz offline",
+                "már offline", "mar offline")
+            : ContainsAny(message, "already online", "bereits online", "déjà en ligne",
+                "deja en ligne", "już online", "juz online", "již online", "jiz online",
+                "már online", "mar online");
+
+    private static bool ContainsAny(string text, params string[] values)
+        => values.Any(v => text.Contains(v, StringComparison.OrdinalIgnoreCase));
 
     private static string SanitizeLabel(string label)
     {

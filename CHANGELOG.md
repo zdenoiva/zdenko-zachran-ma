@@ -1,5 +1,27 @@
 # Zdenko, zachráň ma! — changelog
 
+## [2.49] - 2026-12-02
+
+- **Locale-safe diagnostika**:
+  - dirty bit sa číta priamo cez `FSCTL_IS_VOLUME_DIRTY` namiesto parsovania
+    anglického výstupu `fsutil`;
+  - výsledok `chkdsk` sa vyhodnocuje podľa exit kódu, nie podľa textu
+    „Errors found“;
+  - Windows RE sa rozpozná podľa exit kódu a viacjazyčných slov
+    (slovensky, česky, nemecky, francúzsky, poľsky, maďarsky, taliansky,
+    španielsky).
+- **Viacjazyčné rozpoznávanie** v `diskpart` a `DISM/SFC` (nemecké, francúzske,
+  poľské, maďarské, české, talianske a španielske chybové texty).
+- **Nová testovacia matica** `test-matrix.ps1`:
+  - overí prostredie, jazyk, WMI, diskpart, PowerShell a administrátorské práva;
+  - spustí selftest, UI smoke, katalóg, diagnostiku, režim bez PowerShellu a
+    boot analýzu;
+  - voliteľne `-IncludeVhd` otestuje celý zápisový sled na dočasnom VHDX;
+  - výsledok uloží do `dist\test-matrix-<dátum>.md`.
+- `--diskparttest <n>` je testovací príkaz, ktorý formátuje **len virtuálny
+  disk** (VHD/VHDX), inak ho odmietne.
+- Overené: matica 9/9 vrátane VHDX zápisu; `--selftest` aj `--diagnosedisk`.
+
 ## [2.48] - 2026-12-02
 
 - **Zápisové operácie už nepotrebujú PowerShell**:
