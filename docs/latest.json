@@ -1,20 +1,20 @@
 {
-  "version": "2.45",
-  "tag": "v2.45",
-  "publishedAt": "2026-12-02T12:52:08Z",
+  "version": "2.46",
+  "tag": "v2.46",
+  "publishedAt": "2026-12-02T13:22:32Z",
   "pageUrl": "https://zdenoiva.github.io/zdenko-zachran-ma/",
-  "portableUrl": "https://github.com/zdenoiva/zdenko-zachran-ma/releases/download/v2.45/ZachranaDisku.exe",
-  "installerUrl": "https://github.com/zdenoiva/zdenko-zachran-ma/releases/download/v2.45/ZachranaDisku-Setup-2.45.exe",
-  "sha256": "838e8e4769df24e36766308c272c7ed504603d82e10ed41fdeee1fe19159dfda",
-  "installerSha256": "166eb424c1393212dc2fc14daabb89c234b8d0d09b06182db47555d614abf7c4",
-  "size": 52433812,
-  "installerSize": 47391004,
+  "portableUrl": "https://github.com/zdenoiva/zdenko-zachran-ma/releases/download/v2.46/ZachranaDisku.exe",
+  "installerUrl": "https://github.com/zdenoiva/zdenko-zachran-ma/releases/download/v2.46/ZachranaDisku-Setup-2.46.exe",
+  "sha256": "87ffcc134e6e6cc70d7e42c701da5f8366f08412548cb90c587506dd6389bcbb",
+  "installerSha256": "1e048345c90d84117a9b01905da9f6b5986c27c735976bd9ff83c1ccd1155dc4",
+  "size": 52550832,
+  "installerSize": 47508659,
   "changelog": [
-    "**Detekcia ReFS a cudzích filesystémov**: nové rozpoznanie **ReFS**, **ext2/3/4**, **APFS**, **Btrfs**, **XFS**, **LUKS**, **HFS+** a **ISO9660** nepodporovaný systém sa už nezobrazuje ako RAW; katalóg aj Sprievodca vypíšu jeho skutočný názov pre nepodporovaný systém sa neponúka „Skúsiť NTFS/FAT32“ ani oprava",
-    "**Write guard pre všetky zápisy**: povrchová oprava je zablokovaná pri BitLocker/LUKS, ReFS a cudzích filesystémoch, ATA Security, virtuálnych diskoch, RAID a Storage Spaces vymazanie je zablokované pri virtuálnych diskoch, RAID a Storage Spaces; pri BitLocker/LUKS a cudzích systémoch vyžaduje výslovné upozornenie guard je v UI aj v službách `SurfaceRepairService` a `DiskEraser`",
-    "**4Kn sektory**: sken povrchu, oprava aj vymazanie používajú `LogicalSectorSize` disku namiesto pevných 512 B priamy čítač a zápis dodržiavajú veľkosť sektora 512/4096 B",
-    "**ATA Security / SED**: pri USB diskoch sa z IDENTIFY DEVICE načíta stav ATA Security (zapnuté/zamknuté/frozen); pri zapnutom zabezpečení je povrchová oprava zablokovaná.",
-    "**Podpisový kanál**: `sign.ps1` podpíše EXE aj inštalátor, ak je dostupný certifikát a `signtool`; bez certifikátu build pokračuje s upozornením.",
-    "Overené: `--selftest` (detekcia ReFS/APFS/XFS/LUKS/ext4/Btrfs/HFS+/ISO9660, ReFS obraz, zablokovanie opravy) a `--uismoke`."
+    "**Fallback enumerácie cez WMI**: ak je Windows PowerShell zablokovaný (GPO/AppLocker) alebo zlyhá, disky a partície sa načítajú cez `root\\Microsoft\\Windows\\Storage` bez `powershell.exe`. nová závislosť `System.Management` 10.0.0 (MIT) rozpoznanie NTFS/FAT32/BitLocker/ReFS a cudzích filesystémov funguje aj v tomto režime veľkosť sektora sa berie z WMI (`LogicalSectorSize`)",
+    "**Obmedzený režim len na čítanie**: ak PowerShell chýba, aplikácia zobrazí žltý banner a v hlave okna čítanie, diagnostika, SMART, skenovanie povrchu a záchrana súborov fungujú oprava zápisom, vymazanie disku a vytvorenie partície sú zablokované v UI aj v službách s jasným vysvetlením `--nopowershell` vynúti tento režim na testovanie",
+    "**Rýchly test PowerShellu**: `PowerShellProbe` zistí blokovanie do 8 s a výsledok si zapamätá, takže aplikácia nečaká 30 s na každý príkaz.",
+    "**Čestné S.M.A.R.T. pri RAID/VMD/Storage Spaces**: ak per-disk SMART nie je dostupný, Sprievodca to vysvetlí a neponúka falošnú opravu.",
+    "Kontrola prostredia už nevyžaduje PowerShell, ak je dostupný WMI fallback; povinné zostávajú len systémové nástroje a administrátorské práva.",
+    "Overené: `--selftest`, `--uismoke`, `--nopowershell --catalog`, `--nopowershell --diagnosedisk 1`, `--nopowershell --checkenv` a UI screenshoty Disk/Povrch v obmedzenom režime."
   ]
 }
