@@ -28,6 +28,7 @@ public sealed class SurfacePanel : UserControl
     private DiskInfo? _selected;
     private bool _loaded;
     private bool _loading;
+    private bool _autoRepairRunning;
 
     public SurfacePanel()
     {
@@ -36,11 +37,12 @@ public sealed class SurfacePanel : UserControl
         BuildUi();
 
         _timer.Interval = 200;
-        _timer.Tick += (_, _) =>
+        _timer.Tick += async (_, _) =>
         {
             foreach (var card in _cards) card.RefreshFromJob();
             _empty.Visible = _cards.Count == 0;
             _btnStopAll.Enabled = _jobs.Any(j => j.IsActive);
+            await AutoRepairAsync();
         };
         _timer.Start();
     }
@@ -73,6 +75,49 @@ public sealed class SurfacePanel : UserControl
     {
         _loaded = false;
         await LoadDisksAsync();
+    }
+
+    /// <summary>Záchrana z nestabilných sektorov: plný sken + ponuka opravy po dokončení.</summary>
+    public async Task StartRecoveryAsync(int diskNumber)
+    {
+        await EnsureLoadedAsync();
+        var disk = _disks.FirstOrDefault(d => d.Number == diskNumber);
+        if (disk is null)
+        {
+            MessageBox.Show($"Disk {diskNumber} sa v zozname nenašiel.",
+                "Záchrana z nestabilných sektorov", MessageBoxButtons.OK,
+                MessageBoxIcon.Warning);
+            return;
+        }
+
+        _diskCombo.SelectedItem = disk;
+        SelectDisk();
+        _startBlock.Value = 0;
+        _endBlock.Value = _endBlock.Maximum;
+        await StartTestAsync(promptRepairOnFinish: true);
+    }
+
+    private async Task AutoRepairAsync()
+    {
+        if (_autoRepairRunning) return;
+        var card = _cards.FirstOrDefault(c =>
+            c.Job.PromptRepairOnFinish && !c.Job.IsActive);
+        if (card is null) return;
+
+        card.Job.PromptRepairOnFinish = false;
+        var snapshot = card.Job.Snapshot();
+        if (snapshot.State != SurfaceJobState.Done || snapshot.BadSectors == 0) return;
+
+        _autoRepairRunning = true;
+        try
+        {
+            await card.Job.RepairAsync(FindForm());
+            card.RefreshFromJob();
+        }
+        finally
+        {
+            _autoRepairRunning = false;
+        }
     }
 
     private void BuildUi()
@@ -387,7 +432,7 @@ public sealed class SurfacePanel : UserControl
         _btnScan.Enabled = !_loading;
     }
 
-    private async Task StartTestAsync()
+    private async Task StartTestAsync(bool promptRepairOnFinish = false)
     {
         if (_selected is null) return;
         var disk = _selected;
@@ -412,6 +457,7 @@ public sealed class SurfacePanel : UserControl
         {
             if (existing.IsActive)
             {
+                if (promptRepairOnFinish) existing.PromptRepairOnFinish = true;
                 FocusJob(existing);
                 MessageBox.Show(
                     $"Disk {disk.Number} už testujem. Zobrazil som jeho kartu.",
@@ -483,7 +529,10 @@ public sealed class SurfacePanel : UserControl
             }
         }
 
-        var job = new SurfaceJob(disk, first, last, diskLock);
+        var job = new SurfaceJob(disk, first, last, diskLock)
+        {
+            PromptRepairOnFinish = promptRepairOnFinish
+        };
         var card = new SurfaceJobCard(job)
         {
             Width = CardWidth()

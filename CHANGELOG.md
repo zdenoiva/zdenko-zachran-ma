@@ -1,5 +1,21 @@
 # Zdenko, zachráň ma! — changelog
 
+## [2.42] - 2026-12-02
+
+- **Nová akcia v Sprievodcovi: „Záchrana sektorov…“** pre HDD s nestabilnými
+  alebo neopraviteľnými sektormi:
+  - najprv spustí **plný sken povrchu celého disku** (len čítanie)
+  - po skene ponúkne opravu vadných sektorov
+  - oprava je drevitalize-style: viacnásobné čítanie, záloha čitateľných dát,
+    zápis späť (disk ich preradí), overenie; nečitateľné sektory prepíše nulami
+  - disk sa počas zápisu dočasne odpojí, potom sa vráti online
+- Akcia sa neponúka pre SSD/NVMe, BitLocker ani systémový disk; pri systémovom
+  a spúšťacom disku je zakázaná.
+- Pred akciou program výslovne upozorní: najprv skopírovať dôležité súbory,
+  nečitateľné sektory sa nedajú zachrániť a disk sa môže zhoršiť.
+- Overené: `--diagnosedisk 1` hlási akcie
+  `CopyFiles, RecoverUnstable, Repair, DeepScan`.
+
 ## [2.41] - 2026-12-02
 
 - **Automatické obnovenie zoznamu po pripojení/odpojení USB disku**:

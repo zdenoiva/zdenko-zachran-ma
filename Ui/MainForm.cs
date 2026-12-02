@@ -1256,6 +1256,10 @@ public sealed class MainForm : Form
                     "Spustite „Spustiť kontrolu povrchu“ — overí rýchlosť a vadné bloky celého disku.";
                 break;
 
+            case RecommendedAction.RecoverUnstable:
+                await StartUnstableRecoveryAsync(partition);
+                break;
+
             case RecommendedAction.CreatePartition:
                 _tabs.SelectedTab = _diskTab;
                 await _disk.EnsureLoadedAsync();
@@ -1264,6 +1268,45 @@ public sealed class MainForm : Form
                     "Vyberte štýl disku a systém súborov, potom spustite vytvorenie partície.";
                 break;
         }
+    }
+
+    private async Task StartUnstableRecoveryAsync(DiskPartition partition)
+    {
+        if (partition.IsSystem)
+        {
+            MessageBox.Show("Systémový disk nie je možné opravovať zápisom.",
+                "Záchrana z nestabilných sektorov", MessageBoxButtons.OK,
+                MessageBoxIcon.Warning);
+            return;
+        }
+
+        var appDisk = VolumeMapper.GetDiskNumberForPath(Environment.ProcessPath ?? "");
+        if (appDisk >= 0 && appDisk == partition.DiskNumber)
+        {
+            MessageBox.Show("Program beží z tohto disku. Spustite ho z iného disku.",
+                "Záchrana z nestabilných sektorov", MessageBoxButtons.OK,
+                MessageBoxIcon.Warning);
+            return;
+        }
+
+        var confirm = MessageBox.Show(
+            "Program prejde celý disk (najprv len čítanie), nájde nestabilné a " +
+            "nečitateľné sektory a potom sa ich pokúsi opraviť zápisom, aby ich disk " +
+            "preradil.\n\n" +
+            "• Čitateľné dáta z vadných sektorov uloží do zálohy a zapíše späť.\n" +
+            "• Nečitateľné sektory prepíše nulami — dáta v nich sa nedajú zachrániť.\n" +
+            "• Disk sa na čas odpojí; zatvorte programy, ktoré ho používajú.\n" +
+            "• Predtým skopírujte dôležité súbory.\n\n" +
+            "Pokračovať?",
+            "Záchrana z nestabilných sektorov", MessageBoxButtons.YesNo,
+            MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2);
+        if (confirm != DialogResult.Yes) return;
+
+        _tabs.SelectedTab = _surfaceTab;
+        await _surface.EnsureLoadedAsync();
+        await _surface.StartRecoveryAsync(partition.DiskNumber);
+        _statusLabel.Text =
+            "Sken povrchu beží — po dokončení sa zobrazí ponuka opravy.";
     }
 
     private async Task StartRecoveryAsync(DiskPartition partition, bool deep,

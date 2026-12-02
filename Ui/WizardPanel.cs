@@ -312,6 +312,7 @@ public sealed class WizardPanel : UserControl
         RecommendedAction.TryNtfs => "Skúsiť NTFS",
         RecommendedAction.TryFat32 => "Skúsiť FAT32",
         RecommendedAction.SurfaceScan => "Plná kontrola povrchu",
+        RecommendedAction.RecoverUnstable => "Záchrana sektorov…",
         RecommendedAction.CreatePartition => "Vytvoriť partíciu",
         _ => action.ToString()
     };

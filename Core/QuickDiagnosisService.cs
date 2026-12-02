@@ -24,6 +24,7 @@ public enum RecommendedAction
     TryNtfs,
     TryFat32,
     SurfaceScan,
+    RecoverUnstable,
     CreatePartition
 }
 
@@ -144,6 +145,30 @@ public static class QuickDiagnosisService
                     DiagnoseRaw(report);
                     break;
             }
+        }
+
+        if (partition.FileSystem != FileSystemKind.BitLocker &&
+            report.Smart is { } recoverySmart &&
+            (recoverySmart.PendingSectors > 0 || recoverySmart.UncorrectableSectors > 0) &&
+            !recoverySmart.Nvme &&
+            !recoverySmart.MediaType.Contains("SSD", StringComparison.OrdinalIgnoreCase))
+        {
+            int index = report.Actions.IndexOf(RecommendedAction.CopyFiles);
+            if (index >= 0)
+                report.Actions.Insert(index + 1, RecommendedAction.RecoverUnstable);
+            else
+                report.Actions.Add(RecommendedAction.RecoverUnstable);
+
+            if (partition.IsSystem ||
+                VolumeMapper.GetDiskNumberForPath(Environment.ProcessPath ?? "") ==
+                partition.DiskNumber)
+                report.DisabledActions.Add(RecommendedAction.RecoverUnstable);
+
+            report.Details +=
+                "\n\nZáchrana z nestabilných sektorov prejde celý disk (najprv len čítanie), " +
+                "nájde nestabilné alebo nečitateľné sektory, čitateľné dáta uloží a zapíše " +
+                "späť, aby ich disk preradil. Nečitateľné sektory prepíše nulami — ich dáta " +
+                "sa nedajú zachrániť. Predtým skopírujte dôležité súbory.";
         }
 
         if (report.Smart is { } smartInfo)

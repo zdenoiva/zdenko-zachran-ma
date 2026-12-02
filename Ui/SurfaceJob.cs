@@ -48,6 +48,9 @@ public sealed class SurfaceJob
     public string? Error { get; private set; }
     public int LogVersion { get; private set; }
 
+    /// <summary>Po dokončení skenu ponúknuť opravu (proces „Záchrana sektorov“).</summary>
+    public bool PromptRepairOnFinish;
+
     public SurfaceJob(DiskInfo disk, int firstBlock, int lastBlock, DiskLock diskLock)
     {
         Disk = disk;
