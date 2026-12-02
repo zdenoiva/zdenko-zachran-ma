@@ -35,6 +35,7 @@ public sealed class BootAnalysis
     public string Vendor = "";
     public string Manufacturer = "";
     public string Model = "";
+    public string SecureBoot = "neznámy";
     public bool IsUefi => BootMode == BootMode.Uefi;
     public bool IsBios => BootMode == BootMode.Bios;
 
@@ -110,6 +111,7 @@ public static class BootAnalysisService
             analysis.Firmware = await GetFirmwareAsync(ct).ConfigureAwait(false);
             (analysis.Manufacturer, analysis.Model, analysis.Vendor) =
                 await GetVendorAsync(ct).ConfigureAwait(false);
+            analysis.SecureBoot = await GetSecureBootAsync(ct).ConfigureAwait(false);
 
             analysis.BootMode = analysis.Target.IsGpt ? BootMode.Uefi : BootMode.Bios;
             analysis.LayoutCompatible = analysis.Target.IsGpt
@@ -176,6 +178,20 @@ public static class BootAnalysisService
         catch { }
 
         return FirmwareMode.Unknown;
+    }
+
+    private static async Task<string> GetSecureBootAsync(CancellationToken ct)
+    {
+        try
+        {
+            var text = await Ps.RunAsync(
+                "try { if (Confirm-SecureBootUEFI) { 'on' } else { 'off' } } catch { 'unknown' }",
+                ct, 10000).ConfigureAwait(false);
+            if (text?.Contains("on", StringComparison.OrdinalIgnoreCase) == true) return "zapnutý";
+            if (text?.Contains("off", StringComparison.OrdinalIgnoreCase) == true) return "vypnutý";
+        }
+        catch { }
+        return "neznámy";
     }
 
     private static async Task<(string Manufacturer, string Model, string Vendor)> GetVendorAsync(
@@ -521,6 +537,14 @@ public static class BootAnalysisService
             _ => "nezistený"
         }, BootCheckLevel.Info);
 
+        Add("Secure Boot", analysis.SecureBoot, BootCheckLevel.Info);
+        if (analysis.WindowsPartitions.Any(p => p.FileSystem == FileSystemKind.BitLocker))
+        {
+            Add("BitLocker", "Windows je na BitLocker zväzku. Pred opravou bootu ho pozastavte " +
+                "(manage-bde -protectors -disable C: -rb) a po oprave znova zapnite.",
+                BootCheckLevel.Warning, true);
+        }
+
         Add("Štýl disku", analysis.Target.IsGpt ? "GPT" : "MBR", BootCheckLevel.Info);
 
         if (analysis.FirmwareMismatch)
@@ -611,6 +635,10 @@ public static class BootAnalysisService
             analysis.RepairBlockedReason = "Disk je offline.";
         else if (analysis.Target.DiskIsReadOnly)
             analysis.RepairBlockedReason = "Disk je read-only.";
+        else if (analysis.WindowsPartitions.Any(p => p.FileSystem == FileSystemKind.BitLocker))
+            analysis.RepairBlockedReason =
+                "Windows je na BitLocker zväzku. Pred opravou bootu pozastavte BitLocker " +
+                "(manage-bde -protectors -disable C: -rb), opravte boot a potom ho znova zapnite.";
         else if (analysis.WindowsPartitions.Count == 0)
             analysis.RepairBlockedReason = "Nenašla sa Windows inštalácia.";
         else if (analysis.IsUefi && analysis.Esp is null)
@@ -623,6 +651,8 @@ public static class BootAnalysisService
         analysis.CanRepair = string.IsNullOrEmpty(analysis.RepairBlockedReason);
         analysis.ConversionBlockedReason = "";
         if (analysis.Target.DiskIsSystem) analysis.ConversionBlockedReason = analysis.RepairBlockedReason;
+        else if (analysis.WindowsPartitions.Any(p => p.FileSystem == FileSystemKind.BitLocker))
+            analysis.ConversionBlockedReason = "Windows je na BitLocker zväzku; konverzia MBR→GPT je zablokovaná.";
         else if (analysis.Target.IsGpt) analysis.ConversionBlockedReason = "Disk je už GPT; konverzia MBR→GPT sa nedá použiť.";
         else if (analysis.WindowsPartitions.Count == 0) analysis.ConversionBlockedReason = "Nenašla sa Windows inštalácia.";
         else if (!File.Exists(SysExe("mbr2gpt.exe"))) analysis.ConversionBlockedReason = "Chýba mbr2gpt.exe.";

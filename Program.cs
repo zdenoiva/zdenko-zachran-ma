@@ -696,8 +696,8 @@ internal static class Program
                 var a = BootAnalysisService.AnalyzeDiskAsync(p, parts, lines.Add, null,
                     CancellationToken.None).GetAwaiter().GetResult();
                 lines.Add($"Disk={a.Target.DiskNumber} style={a.Target.PartitionStyle} firmware={a.Firmware} " +
-                          $"bootMode={a.BootMode} system={a.Target.DiskIsSystem} canRepair={a.CanRepair} " +
-                          $"canConvert={a.CanConvert} windows={a.WindowsPartitions.Count} " +
+                          $"secureboot={a.SecureBoot} bootMode={a.BootMode} system={a.Target.DiskIsSystem} " +
+                          $"canRepair={a.CanRepair} canConvert={a.CanConvert} windows={a.WindowsPartitions.Count} " +
                           $"esp={a.Esp?.PartitionNumber} active={a.ActivePartition?.PartitionNumber} " +
                           $"summary={a.Summary}");
                 foreach (var c in a.Checks)

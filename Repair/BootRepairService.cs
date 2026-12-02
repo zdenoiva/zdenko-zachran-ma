@@ -34,6 +34,7 @@ public static class BootRepairService
     {
         if (analysis.Target.DiskIsSystem)
             throw new InvalidOperationException("Oprava aktuálneho systémového disku je zablokovaná.");
+        EnsureBitLockerNotProtected(analysis, "opravou bootu");
         if (analysis.WindowsPartitions.Count == 0)
             throw new InvalidOperationException("Na disku sa nenašla Windows inštalácia.");
         if (analysis.IsUefi && analysis.Esp is null)
@@ -167,6 +168,7 @@ public static class BootRepairService
     {
         if (analysis.Target.DiskIsSystem)
             throw new InvalidOperationException("Aktuálny systémový disk je pre zápis zablokovaný.");
+        EnsureBitLockerNotProtected(analysis, "pridaním recovery položky");
         if (image is null)
             throw new InvalidOperationException("Recovery obraz sa nenašiel.");
 
@@ -307,6 +309,7 @@ public static class BootRepairService
     {
         if (analysis.Target.DiskIsSystem)
             throw new InvalidOperationException("Aktuálny systémový disk sa nekonvertuje.");
+        EnsureBitLockerNotProtected(analysis, "konverziou MBR→GPT");
         if (analysis.Target.IsGpt)
             throw new InvalidOperationException("Disk je už GPT.");
         if (analysis.WindowsPartitions.Count == 0)
@@ -443,6 +446,17 @@ public static class BootRepairService
         if (throwOnError && result.ExitCode != 0)
             throw new InvalidOperationException($"{Path.GetFileName(exe)} zlyhal (exit {result.ExitCode}).");
         return result;
+    }
+
+    private static void EnsureBitLockerNotProtected(BootAnalysis analysis, string operation)
+    {
+        if (!analysis.WindowsPartitions.Any(p => p.FileSystem == FileSystemKind.BitLocker))
+            return;
+
+        throw new InvalidOperationException(
+            "Windows je na BitLocker zväzku. Pred " + operation + " pozastavte BitLocker " +
+            "(manage-bde -protectors -disable C: -rb), opravte boot a potom ho znova zapnite. " +
+            "Bez pozastavenia môže oprava poškodiť boot alebo recovery kľúč.");
     }
 
     internal static string? ExtractGuid(string output)

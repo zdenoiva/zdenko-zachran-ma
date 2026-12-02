@@ -1,5 +1,18 @@
 # Zdenko, zachráň ma! — changelog
 
+## [2.47] - 2026-12-02
+
+- **Boot oprava je chránená pred BitLockerom**: ak je Windows na BitLocker
+  zväzku, oprava bootu, pridanie recovery položky aj konverzia MBR→GPT sú
+  zablokované s vysvetlením. Pred opravou treba BitLocker pozastaviť
+  (`manage-bde -protectors -disable C: -rb`) a po oprave ho znova zapnúť.
+- **Secure Boot v boot analýze**: program zobrazí, či je Secure Boot zapnutý,
+  vypnutý alebo neznámy; `--bootcheck` ho vypisuje spolu s firmware a režimom.
+- V obmedzenom režime bez PowerShellu boot analýza funguje ďalej (firmware a
+  Secure Boot môžu byť neznáme), boot oprava cez `bcdboot`/`bcdedit` zostáva
+  dostupná.
+- Overené: `--bootcheck D` v normálnom aj `--nopowershell` režime.
+
 ## [2.46] - 2026-12-02
 
 - **Fallback enumerácie cez WMI**: ak je Windows PowerShell zablokovaný
