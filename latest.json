@@ -1,18 +1,19 @@
 {
-  "version": "2.47",
-  "tag": "v2.47",
-  "publishedAt": "2026-12-02T13:27:37Z",
+  "version": "2.48",
+  "tag": "v2.48",
+  "publishedAt": "2026-12-02T14:00:55Z",
   "pageUrl": "https://zdenoiva.github.io/zdenko-zachran-ma/",
-  "portableUrl": "https://github.com/zdenoiva/zdenko-zachran-ma/releases/download/v2.47/ZachranaDisku.exe",
-  "installerUrl": "https://github.com/zdenoiva/zdenko-zachran-ma/releases/download/v2.47/ZachranaDisku-Setup-2.47.exe",
-  "sha256": "995f53d3736bcc78762a88e6d8a0c2ce1b190a4b47bfe641bfedeb88009564c6",
-  "installerSha256": "e459bf9c780613e2c0943037a8b98aa0e96bfa8ddd5f02a1089005cd5dfa4a7e",
-  "size": 52551528,
-  "installerSize": 47510439,
+  "portableUrl": "https://github.com/zdenoiva/zdenko-zachran-ma/releases/download/v2.48/ZachranaDisku.exe",
+  "installerUrl": "https://github.com/zdenoiva/zdenko-zachran-ma/releases/download/v2.48/ZachranaDisku-Setup-2.48.exe",
+  "sha256": "cce0f8dca0609176a544495e698e773e7630b9d26a11a82efca3b6079cb48473",
+  "installerSha256": "42647481d2a2d920a6ad0ea94d73f6e405795dc39cbe806893aee3a010c58402",
+  "size": 52553327,
+  "installerSize": 47509557,
   "changelog": [
-    "**Boot oprava je chránená pred BitLockerom**: ak je Windows na BitLocker zväzku, oprava bootu, pridanie recovery položky aj konverzia MBR→GPT sú zablokované s vysvetlením. Pred opravou treba BitLocker pozastaviť (`manage-bde -protectors -disable C: -rb`) a po oprave ho znova zapnúť.",
-    "**Secure Boot v boot analýze**: program zobrazí, či je Secure Boot zapnutý, vypnutý alebo neznámy; `--bootcheck` ho vypisuje spolu s firmware a režimom.",
-    "V obmedzenom režime bez PowerShellu boot analýza funguje ďalej (firmware a Secure Boot môžu byť neznáme), boot oprava cez `bcdboot`/`bcdedit` zostáva dostupná.",
-    "Overené: `--bootcheck D` v normálnom aj `--nopowershell` režime."
+    "**Zápisové operácie už nepotrebujú PowerShell**: offline/online disk, `clean`, `convert`, vytvorenie partície, formát a priradenie písmena idú cez `diskpart.exe` oprava povrchu a vymazanie disku tak fungujú aj v obmedzenom režime bez PowerShellu pri GPT sa vyberie najväčšia dátová partícia, aby sa neformátoval 16 MB MSR priestor",
+    "**Obmedzený režim je plnohodnotnejší**: povolená je kontrola povrchu, záchrana sektorov, vymazanie disku a vytvorenie partície; obnovenie ACL a `Repair-Volume` môžu zostať nedostupné.",
+    "`diskpart.exe` je doplnený do kontroly systémových nástrojov.",
+    "Overené na dočasnom VHDX: `clean` → `convert gpt` → partícia → NTFS formát → písmeno, cez skutočný `DiskPartRunner` (bez PowerShellu).",
+    "Overené: `--nopowershell --catalog`, `--diagnosedisk` a UI screenshoty Disk/Povrch v obmedzenom režime."
   ]
 }
