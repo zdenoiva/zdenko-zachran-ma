@@ -1,5 +1,14 @@
 # Zdenko, zachráň ma! — changelog
 
+## [2.44] - 2026-12-02
+
+- **Sprievodca je scrollovateľný**:
+  - obsah karty je v `AutoScroll` kontajneri, takže dlhá karta (S.M.A.R.T.
+    nálezy + záchrana sektorov + rady) sa už neodrezáva
+  - koleso myši posúva obsah aj vtedy, keď je kurzor nad textom karty
+  - tlačidlá akcií a spodná poznámka sú dosiahnuteľné scrollovaním
+- Netreba roztiahnuť okno; stačí scrollovať.
+
 ## [2.43] - 2026-12-02
 
 - **Oprava pretekov pri „Záchrane sektorov“**:

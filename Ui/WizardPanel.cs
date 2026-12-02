@@ -23,6 +23,7 @@ public sealed class WizardPanel : UserControl
     {
         Dock = DockStyle.Fill;
         BackColor = Theme.Background;
+        AutoScroll = true;
         BuildUi();
         ShowEmpty();
     }
@@ -31,7 +32,9 @@ public sealed class WizardPanel : UserControl
     {
         var root = new TableLayoutPanel
         {
-            Dock = DockStyle.Fill,
+            Dock = DockStyle.Top,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
             ColumnCount = 1,
             RowCount = 3,
             Padding = new Padding(18, 16, 18, 16),
@@ -39,7 +42,7 @@ public sealed class WizardPanel : UserControl
         };
         root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
 
         _card.Dock = DockStyle.Top;
         _card.AutoSize = true;
@@ -130,6 +133,28 @@ public sealed class WizardPanel : UserControl
         root.Controls.Add(_actions, 0, 1);
         root.Controls.Add(_lblHint, 0, 2);
         Controls.Add(root);
+
+        AttachWheel(this);
+        _actions.ControlAdded += (_, e) =>
+        {
+            if (e.Control is not null) AttachWheel(e.Control);
+        };
+    }
+
+    private void AttachWheel(Control control)
+    {
+        control.MouseWheel += OnWizardWheel;
+        foreach (Control child in control.Controls) AttachWheel(child);
+    }
+
+    private void OnWizardWheel(object? sender, MouseEventArgs e)
+    {
+        if (!VerticalScroll.Visible) return;
+        int step = e.Delta > 0 ? -120 : 120;
+        int current = -AutoScrollPosition.Y;
+        int max = Math.Max(0, VerticalScroll.Maximum - VerticalScroll.LargeChange + 1);
+        int next = Math.Clamp(current + step, 0, max);
+        AutoScrollPosition = new Point(0, next);
     }
 
     public void ShowEmpty()
