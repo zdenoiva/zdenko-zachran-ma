@@ -1,19 +1,20 @@
 {
-  "version": "2.44",
-  "tag": "v2.44",
-  "publishedAt": "2026-12-02T08:14:51Z",
+  "version": "2.45",
+  "tag": "v2.45",
+  "publishedAt": "2026-12-02T12:52:08Z",
   "pageUrl": "https://zdenoiva.github.io/zdenko-zachran-ma/",
-  "portableUrl": "https://github.com/zdenoiva/zdenko-zachran-ma/releases/download/v2.44/ZachranaDisku.exe",
-  "installerUrl": "https://github.com/zdenoiva/zdenko-zachran-ma/releases/download/v2.44/ZachranaDisku-Setup-2.44.exe",
-  "sha256": "04fb0a0ee13b482cf0267976476104374d4cc35f9dcd439dda0e94823c1e8b0a",
-  "installerSha256": "969066092fdb845b882bb6618297ed8d1a8b909ca9a34691087d5cb4b4dfbbc7",
-  "size": 52423823,
-  "installerSize": 47383894,
+  "portableUrl": "https://github.com/zdenoiva/zdenko-zachran-ma/releases/download/v2.45/ZachranaDisku.exe",
+  "installerUrl": "https://github.com/zdenoiva/zdenko-zachran-ma/releases/download/v2.45/ZachranaDisku-Setup-2.45.exe",
+  "sha256": "838e8e4769df24e36766308c272c7ed504603d82e10ed41fdeee1fe19159dfda",
+  "installerSha256": "166eb424c1393212dc2fc14daabb89c234b8d0d09b06182db47555d614abf7c4",
+  "size": 52433812,
+  "installerSize": 47391004,
   "changelog": [
-    "**Sprievodca je scrollovateľný**:",
-    "obsah karty je v `AutoScroll` kontajneri, takže dlhá karta (S.M.A.R.T.",
-    "koleso myši posúva obsah aj vtedy, keď je kurzor nad textom karty",
-    "tlačidlá akcií a spodná poznámka sú dosiahnuteľné scrollovaním",
-    "Netreba roztiahnuť okno; stačí scrollovať."
+    "**Detekcia ReFS a cudzích filesystémov**: nové rozpoznanie **ReFS**, **ext2/3/4**, **APFS**, **Btrfs**, **XFS**, **LUKS**, **HFS+** a **ISO9660** nepodporovaný systém sa už nezobrazuje ako RAW; katalóg aj Sprievodca vypíšu jeho skutočný názov pre nepodporovaný systém sa neponúka „Skúsiť NTFS/FAT32“ ani oprava",
+    "**Write guard pre všetky zápisy**: povrchová oprava je zablokovaná pri BitLocker/LUKS, ReFS a cudzích filesystémoch, ATA Security, virtuálnych diskoch, RAID a Storage Spaces vymazanie je zablokované pri virtuálnych diskoch, RAID a Storage Spaces; pri BitLocker/LUKS a cudzích systémoch vyžaduje výslovné upozornenie guard je v UI aj v službách `SurfaceRepairService` a `DiskEraser`",
+    "**4Kn sektory**: sken povrchu, oprava aj vymazanie používajú `LogicalSectorSize` disku namiesto pevných 512 B priamy čítač a zápis dodržiavajú veľkosť sektora 512/4096 B",
+    "**ATA Security / SED**: pri USB diskoch sa z IDENTIFY DEVICE načíta stav ATA Security (zapnuté/zamknuté/frozen); pri zapnutom zabezpečení je povrchová oprava zablokovaná.",
+    "**Podpisový kanál**: `sign.ps1` podpíše EXE aj inštalátor, ak je dostupný certifikát a `signtool`; bez certifikátu build pokračuje s upozornením.",
+    "Overené: `--selftest` (detekcia ReFS/APFS/XFS/LUKS/ext4/Btrfs/HFS+/ISO9660, ReFS obraz, zablokovanie opravy) a `--uismoke`."
   ]
 }
