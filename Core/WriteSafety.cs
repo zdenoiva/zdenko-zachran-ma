@@ -24,10 +24,6 @@ public static class WriteSafety
     public static async Task<WriteSafetyDecision> CheckAsync(DiskInfo disk, WriteIntent intent,
         CancellationToken ct)
     {
-        if (AppState.SafeMode)
-            return Block("PowerShell je na tomto PC zablokovaný. Aplikácia beží v obmedzenom " +
-                         "režime len na čítanie; oprava zápisom a vymazanie disku nie sú dostupné.");
-
         if (disk.IsCurrentSystem)
             return Block("Toto je aktuálny systémový disk. Zápis do jeho sektorov je zablokovaný.");
 
@@ -102,9 +98,6 @@ public static class WriteSafety
     /// <summary>Text pre UI, keď je povrchová oprava zablokovaná.</summary>
     public static string DescribeSurfaceBlock(DiskInfo disk)
     {
-        if (AppState.SafeMode)
-            return "PowerShell je zablokovaný – obmedzený režim len na čítanie. " +
-                   "Skenovanie funguje, oprava zápisom nie je dostupná.";
         if (disk.IsCurrentSystem)
             return "Aktuálny systémový disk: kontrola povrchu je povolená len na čítanie; oprava zápisom je zablokovaná.";
         if (disk.IsVirtualOrRaid)
