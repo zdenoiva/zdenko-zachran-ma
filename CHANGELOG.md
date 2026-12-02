@@ -1,5 +1,15 @@
 # Zdenko, zachráň ma! — changelog
 
+## [2.41] - 2026-12-02
+
+- **Automatické obnovenie zoznamu po pripojení/odpojení USB disku**:
+  - appka reaguje na `WM_DEVICECHANGE` a po 1,5 s obnoví zoznam diskov,
+    záložku Povrch aj záložku Disk
+  - už netreba ručne klikať „Obnoviť zoznam“ po zapojení disku
+- Overené: WD1600HLFS cez ASMedia ASM1153 sa v katalógu zobrazí ako
+  `WDC WD1600HLFS-60G6U2` s D: a E: (reálny model cez ATA IDENTIFY).
+- BitLocker rozpoznanie z 2.40 zostáva.
+
 ## [2.40] - 2026-12-02
 
 - **BitLocker sa už nezobrazuje ako RAW**:

@@ -74,6 +74,9 @@ public sealed class MainForm : Form
     private bool _busy;
     private bool _suppressSelection;
     private bool _loadingVolumes;
+    private bool _deviceRefreshing;
+    private System.Windows.Forms.Timer? _deviceTimer;
+    private const int WmDeviceChange = 0x0219;
     private int _selectionVersion;
     private string _backupFolder = AppPaths.Backups;
     private readonly bool _smoke;
@@ -2311,6 +2314,39 @@ public sealed class MainForm : Form
         catch { }
     }
 
+    protected override void WndProc(ref Message m)
+    {
+        base.WndProc(ref m);
+        if (m.Msg != WmDeviceChange) return;
+
+        // USB disk pripojený/odpojený: po chvíli obnov zoznam.
+        _deviceTimer ??= CreateDeviceTimer();
+        _deviceTimer.Stop();
+        _deviceTimer.Start();
+    }
+
+    private System.Windows.Forms.Timer CreateDeviceTimer()
+    {
+        var timer = new System.Windows.Forms.Timer { Interval = 1500 };
+        timer.Tick += async (_, _) =>
+        {
+            timer.Stop();
+            if (_deviceRefreshing || _loadingVolumes || IsDisposed || Disposing) return;
+            _deviceRefreshing = true;
+            try
+            {
+                await LoadPartitionsAsync();
+                await _surface.ReloadAsync();
+                await _disk.ReloadAsync();
+            }
+            finally
+            {
+                _deviceRefreshing = false;
+            }
+        };
+        return timer;
+    }
+
     protected override void Dispose(bool disposing)
     {
         if (disposing)
@@ -2319,6 +2355,7 @@ public sealed class MainForm : Form
             try { _cts?.Cancel(); } catch { }
             _cts?.Dispose();
             _recovery.ClearSource();
+            try { _deviceTimer?.Stop(); _deviceTimer?.Dispose(); } catch { }
         }
         base.Dispose(disposing);
     }

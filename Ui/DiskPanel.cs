@@ -45,6 +45,12 @@ public sealed class DiskPanel : UserControl
         if (!_loaded) await LoadDisksAsync();
     }
 
+    public async Task ReloadAsync()
+    {
+        _loaded = false;
+        await LoadDisksAsync();
+    }
+
     public bool SelectDiskNumber(int number)
     {
         for (int i = 0; i < _diskCombo.Items.Count; i++)
