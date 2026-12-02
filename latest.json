@@ -1,21 +1,20 @@
 {
-  "version": "2.39",
-  "tag": "v2.39",
-  "publishedAt": "2026-11-22T16:01:34Z",
+  "version": "2.40",
+  "tag": "v2.40",
+  "publishedAt": "2026-12-02T07:17:44Z",
   "pageUrl": "https://zdenoiva.github.io/zdenko-zachran-ma/",
-  "portableUrl": "https://github.com/zdenoiva/zdenko-zachran-ma/releases/download/v2.39/ZachranaDisku.exe",
-  "installerUrl": "https://github.com/zdenoiva/zdenko-zachran-ma/releases/download/v2.39/ZachranaDisku-Setup-2.39.exe",
-  "sha256": "0171bc4d4a12e462bf4b34802d4eb3e61b25d8b185e0354bed95423604a34c2e",
-  "installerSha256": "b38e9401021346c15cb56b705250170b46b83dba224f146660ff64aedfa9d66a",
-  "size": 52419904,
-  "installerSize": 47376154,
+  "portableUrl": "https://github.com/zdenoiva/zdenko-zachran-ma/releases/download/v2.40/ZachranaDisku.exe",
+  "installerUrl": "https://github.com/zdenoiva/zdenko-zachran-ma/releases/download/v2.40/ZachranaDisku-Setup-2.40.exe",
+  "sha256": "52fcb414d1e136f0e427dcb7ffffed670446b4e4947851c8f413df0ebb29172b",
+  "installerSha256": "ea2802638d2e0e582dc8c4be5f28f9f5c3da9b953675c22ac97cf9c7ac8f157e",
+  "size": 52420358,
+  "installerSize": 47376264,
   "changelog": [
-    "**Sprievodca: farba karty podľa horšieho z NTFS a S.M.A.R.T.**",
-    "súborový systém OK + S.M.A.R.T. Good → zelená",
-    "súborový systém OK + S.M.A.R.T. Pozor → jantárová",
-    "S.M.A.R.T. Kritický alebo odporúčaná výmena → červená",
-    "titulok zostáva „Súborový systém je čitateľný“; nad detailmi je poznámka",
-    "keď je súborový systém čitateľný, ikona je „!“ (nie „✕“), aby nevyzeralo,",
-    "Príklad: 2 presunuté sektory → karta už nie je zelená, ale červená"
+    "**BitLocker sa už nezobrazuje ako RAW**:",
+    "zväzok sa rozpozná podľa GPT typu",
+    "v zozname je `BitLocker`, karta hlási „BitLocker — šifrovaný zväzok“",
+    "program už neponúka „Skúsiť NTFS“ ani „Skúsiť FAT32“ — na zašifrovanom",
+    "dáta sú čitateľné len po odomknutí BitLockeru vo Windows (heslo alebo",
+    "Self-test overuje rozpoznanie `-FVE-FS-` signatúry."
   ]
 }
