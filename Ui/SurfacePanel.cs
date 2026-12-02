@@ -28,6 +28,7 @@ public sealed class SurfacePanel : UserControl
     private DiskInfo? _selected;
     private bool _loaded;
     private bool _loading;
+    private Task? _loadTask;
     private bool _autoRepairRunning;
 
     public SurfacePanel()
@@ -53,9 +54,13 @@ public sealed class SurfacePanel : UserControl
         base.Dispose(disposing);
     }
 
-    public async Task EnsureLoadedAsync()
+    /// <summary>Počká na práve prebiehajúce načítanie, aby nezávodilo s výberom záložky.</summary>
+    public Task EnsureLoadedAsync()
     {
-        if (!_loaded) await LoadDisksAsync();
+        if (_loaded) return Task.CompletedTask;
+        if (_loadTask is { IsCompleted: false }) return _loadTask;
+        _loadTask = LoadDisksAsync();
+        return _loadTask;
     }
 
     public bool SelectDiskNumber(int number)
@@ -73,15 +78,29 @@ public sealed class SurfacePanel : UserControl
 
     public async Task ReloadAsync()
     {
+        if (_loadTask is { IsCompleted: false }) await _loadTask;
         _loaded = false;
-        await LoadDisksAsync();
+        _loadTask = null;
+        await EnsureLoadedAsync();
     }
 
     /// <summary>Záchrana z nestabilných sektorov: plný sken + ponuka opravy po dokončení.</summary>
     public async Task StartRecoveryAsync(int diskNumber)
     {
-        await EnsureLoadedAsync();
-        var disk = _disks.FirstOrDefault(d => d.Number == diskNumber);
+        var deadline = DateTime.UtcNow.AddSeconds(8);
+        DiskInfo? disk = null;
+        while (DateTime.UtcNow < deadline)
+        {
+            await EnsureLoadedAsync();
+            disk = _disks.FirstOrDefault(d => d.Number == diskNumber);
+            if (disk is not null) break;
+
+            // Disk sa mohol práve pripojiť; skúsime znovu po krátkej pauze.
+            await Task.Delay(400);
+            _loaded = false;
+            _loadTask = null;
+        }
+
         if (disk is null)
         {
             MessageBox.Show($"Disk {diskNumber} sa v zozname nenašiel.",

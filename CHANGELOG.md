@@ -1,5 +1,15 @@
 # Zdenko, zachráň ma! — changelog
 
+## [2.43] - 2026-12-02
+
+- **Oprava pretekov pri „Záchrane sektorov“**:
+  - záložka Povrch sa načítavala asynchrónne; akcia mohla vyhodnotiť
+    „disk sa v zozname nenašiel“ skôr, než bol zoznam hotový
+  - `EnsureLoadedAsync` teraz zdieľa práve prebiehajúce načítanie
+  - `StartRecoveryAsync` čaká až **8 s** a medzitým skúša znovu načítať
+    zoznam, kým sa disk objaví
+  - hláška sa zobrazí až po vypršaní tohto času
+
 ## [2.42] - 2026-12-02
 
 - **Nová akcia v Sprievodcovi: „Záchrana sektorov…“** pre HDD s nestabilnými
