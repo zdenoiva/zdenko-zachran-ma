@@ -1,5 +1,31 @@
 # Zdenko, zachráň ma! — changelog
 
+## [2.45] - 2026-12-02
+
+- **Detekcia ReFS a cudzích filesystémov**:
+  - nové rozpoznanie **ReFS**, **ext2/3/4**, **APFS**, **Btrfs**, **XFS**,
+    **LUKS**, **HFS+** a **ISO9660**
+  - nepodporovaný systém sa už nezobrazuje ako RAW; katalóg aj Sprievodca
+    vypíšu jeho skutočný názov
+  - pre nepodporovaný systém sa neponúka „Skúsiť NTFS/FAT32“ ani oprava
+- **Write guard pre všetky zápisy**:
+  - povrchová oprava je zablokovaná pri BitLocker/LUKS, ReFS a cudzích
+    filesystémoch, ATA Security, virtuálnych diskoch, RAID a Storage Spaces
+  - vymazanie je zablokované pri virtuálnych diskoch, RAID a Storage Spaces;
+    pri BitLocker/LUKS a cudzích systémoch vyžaduje výslovné upozornenie
+  - guard je v UI aj v službách `SurfaceRepairService` a `DiskEraser`
+- **4Kn sektory**:
+  - sken povrchu, oprava aj vymazanie používajú `LogicalSectorSize` disku
+    namiesto pevných 512 B
+  - priamy čítač a zápis dodržiavajú veľkosť sektora 512/4096 B
+- **ATA Security / SED**: pri USB diskoch sa z IDENTIFY DEVICE načíta stav
+  ATA Security (zapnuté/zamknuté/frozen); pri zapnutom zabezpečení je
+  povrchová oprava zablokovaná.
+- **Podpisový kanál**: `sign.ps1` podpíše EXE aj inštalátor, ak je dostupný
+  certifikát a `signtool`; bez certifikátu build pokračuje s upozornením.
+- Overené: `--selftest` (detekcia ReFS/APFS/XFS/LUKS/ext4/Btrfs/HFS+/ISO9660,
+  ReFS obraz, zablokovanie opravy) a `--uismoke`.
+
 ## [2.44] - 2026-12-02
 
 - **Sprievodca je scrollovateľný**:

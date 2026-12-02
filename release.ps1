@@ -5,6 +5,7 @@
 #   .\release.ps1 -NoRelease      # len build a latest.json
 param(
     [switch]$SkipBuild,
+    [switch]$SkipSign,
     [switch]$NoRelease
 )
 
@@ -29,6 +30,11 @@ try {
     if (-not (Test-Path $exe)) { throw "Chyba $exe" }
     if (-not (Test-Path $setup)) { throw "Chyba $setup" }
 
+    if (-not $SkipSign) {
+        & (Join-Path $PSScriptRoot "sign.ps1") -Files @($exe, $setup)
+        if ($LASTEXITCODE -ne 0) { throw "sign.ps1 zlyhal" }
+    }
+
     $sha = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLowerInvariant()
     $setupSha = (Get-FileHash $setup -Algorithm SHA256).Hash.ToLowerInvariant()
     $size = (Get-Item $exe).Length
@@ -39,10 +45,20 @@ try {
     $changelogText = Get-Content (Join-Path $PSScriptRoot "CHANGELOG.md") -Raw
     $pattern = "(?ms)^## \[$([regex]::Escape($version))\][^\r\n]*\r?\n(.*?)(?=^## \[|\z)"
     $section = [regex]::Match($changelogText, $pattern).Groups[1].Value
-    $items = @($section -split "\r?\n" |
-        Where-Object { $_ -match '^\s*-\s+' } |
-        ForEach-Object { ($_ -replace '^\s*-\s+', '').Trim() } |
-        Where-Object { $_ })
+    $items = @()
+    $current = $null
+    foreach ($line in ($section -split "\r?\n")) {
+        if ($line -match '^-\s+(.+)$') {
+            if ($current) { $items += $current.Trim() }
+            $current = $Matches[1].Trim()
+        }
+        elseif ($current -and $line -match '^\s+(\S.*)$') {
+            $part = $Matches[1].Trim()
+            if ($part.StartsWith('- ')) { $part = $part.Substring(2).Trim() }
+            $current += " " + $part
+        }
+    }
+    if ($current) { $items += $current.Trim() }
 
     $latest = [ordered]@{
         version         = $version

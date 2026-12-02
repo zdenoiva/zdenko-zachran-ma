@@ -4,6 +4,27 @@ using Microsoft.Win32.SafeHandles;
 
 namespace NtfsRescue.Core;
 
+public sealed record AtaIdentifyInfo(
+    string Serial,
+    string Model,
+    bool SecuritySupported,
+    bool SecurityEnabled,
+    bool SecurityLocked,
+    bool SecurityFrozen)
+{
+    public string SecurityText
+    {
+        get
+        {
+            if (!SecuritySupported) return "";
+            if (SecurityLocked) return "ATA Security – zamknutý";
+            if (SecurityEnabled) return "ATA Security – zapnuté";
+            if (SecurityFrozen) return "ATA Security – frozen";
+            return "ATA Security – podporované";
+        }
+    }
+}
+
 /// <summary>
 /// Priame ATA S.M.A.R.T. čítanie cez SMART_RCV_DRIVE_DATA.
 /// Funguje aj na diskoch za USB-SATA mostíkmi, kde WMI SMART nie je dostupné.
@@ -255,7 +276,7 @@ public static class AtaSmart
         => ReadAtaScsi(diskNumber, 0xB0, 0xD0, 0x01, 0x01, 0x4F, 0xC2, requireSmart: true);
 
     /// <summary>Prečíta ATA IDENTIFY DEVICE (skutočný model a sériové číslo).</summary>
-    public static (string Serial, string Model)? ReadIdentify(int diskNumber, int budgetMs = 6000,
+    public static AtaIdentifyInfo? ReadIdentifyInfo(int diskNumber, int budgetMs = 6000,
         string expectedModel = "")
     {
         if (ScsiDisabled) return null;
@@ -264,8 +285,27 @@ public static class AtaSmart
             requireSmart: false, budgetMs, expectedModel);
         if (page is null) return null;
         var (serial, model) = ParseIdentify(page);
-        if (serial.Length == 0 && model.Length == 0) return null;
-        return (serial, model);
+
+        bool supported = false, enabled = false, locked = false, frozen = false;
+        if (page.Length >= 258)
+        {
+            int word = page[256] | (page[257] << 8);
+            supported = (word & 0x0001) != 0;
+            enabled = (word & 0x0002) != 0;
+            locked = (word & 0x0004) != 0;
+            frozen = (word & 0x0008) != 0;
+        }
+
+        return new AtaIdentifyInfo(serial, model, supported, enabled, locked, frozen);
+    }
+
+    public static (string Serial, string Model)? ReadIdentify(int diskNumber, int budgetMs = 6000,
+        string expectedModel = "")
+    {
+        var info = ReadIdentifyInfo(diskNumber, budgetMs, expectedModel);
+        if (info is null) return null;
+        if (info.Serial.Length == 0 && info.Model.Length == 0) return null;
+        return (info.Serial, info.Model);
     }
 
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<int, object> Gates = new();

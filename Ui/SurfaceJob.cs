@@ -245,6 +245,17 @@ public sealed class SurfaceJob
         lock (_sync) sectors = BadSectors.OrderBy(x => x).ToList();
         if (sectors.Count == 0) return;
 
+        var safety = await WriteSafety.CheckAsync(Disk, WriteIntent.SurfaceRepair,
+            CancellationToken.None);
+        if (!safety.Allowed)
+        {
+            if (owner is not null)
+                MessageBox.Show(owner, safety.Reason, "Oprava vadných sektorov",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            AppendLog("Oprava zablokovaná: " + safety.Reason);
+            return;
+        }
+
         var text =
             $"Disk {Disk.Number} · {Disk.Model} · {Fmt.Bytes(Disk.Size)}\n\n" +
             $"Vadných sektorov: {sectors.Count:N0}\n\n" +

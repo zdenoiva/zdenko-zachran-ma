@@ -397,6 +397,11 @@ public sealed class DiskPanel : UserControl
             blocked = "Toto je aktuálny systémový disk. Vymazanie je zablokované.";
         else if (appDisk >= 0 && appDisk == d.Number)
             blocked = "Program beží z tohto disku. Spustite ho z iného disku.";
+        if (blocked.Length == 0 && d.IsVirtualOrRaid)
+            blocked = $"Virtuálny disk / RAID / Storage Spaces ({d.BusType}): vymazanie je zablokované, aby sa nepoškodilo pole.";
+        if (blocked.Length == 0 && d.IsReadOnly)
+            blocked = "Disk je len na čítanie. Vymazanie je zablokované.";
+
         _blocked.Text = blocked;
         _blocked.Visible = blocked.Length > 0;
         _btnErase.Enabled = !_busy && blocked.Length == 0;
@@ -468,6 +473,13 @@ public sealed class DiskPanel : UserControl
         if (full && _selected is { } d)
             warnings.Add($"Odhad: {Fmt.Bytes(d.Size)} nulami; môže trvať desiatky minút až hodiny.");
 
+        if (_selected is { HasEncryptedVolume: true } enc)
+            warnings.Add($"Pozor: disk obsahuje šifrovaný zväzok ({enc.EncryptedVolumes}). " +
+                         "Vymazanie je možné, ale jeho dáta sa nedajú obnoviť.");
+        if (_selected is { HasUnsupportedFileSystem: true } foreign)
+            warnings.Add($"Pozor: disk obsahuje nepodporovaný systém ({foreign.UnsupportedFileSystems}). " +
+                         "Program ho nevie opraviť; vymazanie ho zničí.");
+
         _warning.Text = string.Join("\n", warnings);
     }
 
@@ -481,6 +493,18 @@ public sealed class DiskPanel : UserControl
                 MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return;
         }
+
+        var safety = await WriteSafety.CheckAsync(d, WriteIntent.Erase, CancellationToken.None);
+        if (!safety.Allowed)
+        {
+            MessageBox.Show(safety.Reason, "Vymazanie disku",
+                MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return;
+        }
+
+        if (safety.NeedsExtraConfirmation)
+            MessageBox.Show(safety.Reason, "Vymazanie disku",
+                MessageBoxButtons.OK, MessageBoxIcon.Warning);
 
         var options = new EraseOptions
         {
@@ -588,6 +612,8 @@ public sealed class DiskPanel : UserControl
         var appDisk = VolumeMapper.GetDiskNumberForPath(Environment.ProcessPath ?? "");
         _btnErase.Enabled = !busy && _selected is not null &&
                             !_selected.IsCurrentSystem &&
+                            !_selected.IsVirtualOrRaid &&
+                            !_selected.IsReadOnly &&
                             (appDisk < 0 || appDisk != _selected.Number);
         if (status is not null) SetStatus(status, Theme.Muted);
         if (!busy) UpdateMode();

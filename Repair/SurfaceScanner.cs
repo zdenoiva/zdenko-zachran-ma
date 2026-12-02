@@ -102,11 +102,12 @@ public static class SurfaceScanner
         };
         var badSectors = new HashSet<long>();
         var buffer = new byte[BlockSize];
-        var sectorBuffer = new byte[512];
+        int sectorSize = disk.SectorSize is 512 or 1024 or 2048 or 4096 ? disk.SectorSize : 512;
+        var sectorBuffer = new byte[sectorSize];
         var stopwatch = Stopwatch.StartNew();
         long lastReport = -1000;
 
-        using var reader = new DirectDiskReader(disk.Number);
+        using var reader = new DirectDiskReader(disk.Number, sectorSize);
         if (!reader.Direct)
             log?.Invoke("Priame čítanie nie je dostupné; používam bežné čítanie (môže byť ovplyvnené cache).");
 
@@ -143,7 +144,7 @@ public static class SurfaceScanner
                     throw new IOException(
                         "Čítanie zlyhalo na 32 blokoch za sebou. Zariadenie alebo USB box " +
                         "nie je pripravené — skontrolujte pripojenie a spustite znova.");
-                CheckBadSectors(reader, offset, length, sectorBuffer, badSectors, ct, onBadSector);
+                CheckBadSectors(reader, offset, length, sectorBuffer, sectorSize, badSectors, ct, onBadSector);
             }
 
             if (!block.Bad && block.Ms >= SlowMs) result.SlowBlocks++;
@@ -181,12 +182,12 @@ public static class SurfaceScanner
     }
 
     private static void CheckBadSectors(DirectDiskReader reader, long offset, int length, byte[] buffer,
-        HashSet<long> badSectors, CancellationToken ct, Action<long>? onBadSector)
+        int sectorSize, HashSet<long> badSectors, CancellationToken ct, Action<long>? onBadSector)
     {
-        for (int pos = 0; pos < length; pos += 512)
+        for (int pos = 0; pos + sectorSize <= length; pos += sectorSize)
         {
             ct.ThrowIfCancellationRequested();
-            try { reader.ReadAt(offset + pos, buffer, 512); }
+            try { reader.ReadAt(offset + pos, buffer, sectorSize); }
             catch
             {
                 var sector = offset + pos;

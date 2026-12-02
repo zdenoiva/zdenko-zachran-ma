@@ -31,14 +31,14 @@ public static class DiskEraser
     public static async Task<EraseResult> EraseAsync(DiskInfo disk, EraseOptions options,
         IProgress<EraseProgress>? progress, Action<string> log, CancellationToken ct)
     {
-        if (disk.IsCurrentSystem)
-            throw new InvalidOperationException("Aktuálny systémový disk nie je možné vymazať.");
+        var safety = await WriteSafety.CheckAsync(disk, WriteIntent.Erase, ct).ConfigureAwait(false);
+        if (!safety.Allowed)
+            throw new InvalidOperationException(safety.Reason);
+        if (safety.NeedsExtraConfirmation)
+            log(safety.Reason);
+
         if (disk.Size <= 0)
             throw new InvalidOperationException("Neznáma veľkosť disku.");
-
-        var appDisk = VolumeMapper.GetDiskNumberForPath(Environment.ProcessPath ?? "");
-        if (appDisk >= 0 && appDisk == disk.Number)
-            throw new InvalidOperationException("Program beží z tohto disku. Spustite ho z iného disku.");
 
         if (options.PartitionStyle.Equals("MBR", StringComparison.OrdinalIgnoreCase) &&
             disk.Size > TwoTeraBytes)
@@ -107,7 +107,10 @@ Set-Disk -Number {disk.Number} -IsOffline $true
             using var stream = new FileStream(device, FileMode.Open, FileAccess.Write,
                 FileShare.ReadWrite, BlockSize, FileOptions.SequentialScan);
             var buffer = new byte[BlockSize];
-            long total = disk.Size;
+            int sectorSize = disk.SectorSize is 512 or 1024 or 2048 or 4096 ? disk.SectorSize : 512;
+            long total = disk.Size - disk.Size % sectorSize;
+            if (total <= 0) throw new InvalidOperationException("Neznáma veľkosť disku.");
+            log($"Veľkosť sektora: {sectorSize} B; prepíšem {Fmt.Bytes(total)}.");
             long done = 0;
             var stopwatch = Stopwatch.StartNew();
             var lastReport = 0L;
@@ -118,6 +121,8 @@ Set-Disk -Number {disk.Number} -IsOffline $true
                 {
                     ct.ThrowIfCancellationRequested();
                     int count = (int)Math.Min(BlockSize, total - done);
+                    count -= count % sectorSize;
+                    if (count <= 0) break;
                     await stream.WriteAsync(buffer.AsMemory(0, count), ct).ConfigureAwait(false);
                     done += count;
 
@@ -148,12 +153,13 @@ Set-Disk -Number {disk.Number} -IsOffline $false
             }
 
             log("Verifikujem prvé a posledné sektory…");
-            using var raw = new RawDisk(disk.Number, 512, disk.Size);
+            using var raw = new RawDisk(disk.Number, sectorSize, disk.Size);
+            int verifySize = (int)Math.Min(Math.Max(4096, sectorSize), total);
             byte[]? first = null;
             byte[]? last = null;
-            try { first = raw.ReadBytes(0, 4096); }
+            try { first = raw.ReadBytes(0, verifySize); }
             catch (Exception ex) { log("Začiatok disku sa nepodarilo overiť: " + ex.Message); }
-            try { last = raw.ReadBytes(Math.Max(0, total - 4096), 4096); }
+            try { last = raw.ReadBytes(Math.Max(0, total - verifySize), verifySize); }
             catch (Exception ex) { log("Koniec disku sa nepodarilo overiť: " + ex.Message); }
 
             if ((first is not null && first.Any(b => b != 0)) ||

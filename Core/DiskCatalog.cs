@@ -9,10 +9,11 @@ public static class DiskCatalog
         => LoadCoreAsync(ct, includeHidden: false);
 
     /// <summary>Vrátane systémových, recovery a skrytých partícií (pre boot analýzu).</summary>
-    public static Task<List<DiskPartition>> LoadAllAsync(CancellationToken ct)
-        => LoadCoreAsync(ct, includeHidden: true);
+    public static Task<List<DiskPartition>> LoadAllAsync(CancellationToken ct, bool identifyUsb = true)
+        => LoadCoreAsync(ct, includeHidden: true, identifyUsb);
 
-    private static async Task<List<DiskPartition>> LoadCoreAsync(CancellationToken ct, bool includeHidden)
+    private static async Task<List<DiskPartition>> LoadCoreAsync(CancellationToken ct,
+        bool includeHidden, bool identifyUsb = true)
     {
         var result = new List<DiskPartition>();
 
@@ -38,7 +39,7 @@ public static class DiskCatalog
                     PartitionNumber = 0,
                     Offset = 0,
                     Length = p.Size,
-                    SectorSize = 512,
+                    SectorSize = p.SectorSize,
                     DiskSize = p.Size,
                     Model = p.Model,
                     Serial = p.Serial,
@@ -74,7 +75,7 @@ public static class DiskCatalog
         foreach (var p in physical.Values)
         {
             if (p.Size <= 0 || disks.ContainsKey(p.Number)) continue;
-            disks[p.Number] = (p.Model, p.Serial, p.Size, 512, "", "", "", false,
+            disks[p.Number] = (p.Model, p.Serial, p.Size, p.SectorSize, "", "", "", false,
                 false, false, false, p.Bus);
         }
 
@@ -84,7 +85,7 @@ public static class DiskCatalog
             .Where(kv => (kv.Value.BusType.Contains("USB", StringComparison.OrdinalIgnoreCase) ||
                           string.IsNullOrWhiteSpace(kv.Value.Model)) && kv.Value.Size > 0)
             .ToList();
-        if (usbCandidates.Count > 0)
+        if (identifyUsb && usbCandidates.Count > 0)
         {
             var identifyTasks = usbCandidates
                 .Select(kv => Task.Run(() => (Number: kv.Key,
@@ -251,6 +252,26 @@ public static class DiskCatalog
         {
             var loc = VolumeMapper.Locate(v.Letter);
             if (!loc.IsValid) continue;
+
+            FileSystemKind fs = FileSystemKind.Unknown;
+            try
+            {
+                using var raw = new RawDisk(loc.DiskNumber, loc.SectorSize, loc.DiskSize);
+                fs = FileSystemProbe.Detect(raw, loc.Offset, loc.Length);
+            }
+            catch { }
+
+            if (fs == FileSystemKind.Unknown)
+            {
+                fs = v.FileSystem.Contains("NTFS", StringComparison.OrdinalIgnoreCase)
+                    ? FileSystemKind.Ntfs
+                    : v.FileSystem.Contains("FAT32", StringComparison.OrdinalIgnoreCase)
+                        ? FileSystemKind.Fat32
+                        : v.FileSystem.Contains("exFAT", StringComparison.OrdinalIgnoreCase)
+                            ? FileSystemKind.ExFat
+                            : FileSystemKind.Unknown;
+            }
+
             result.Add(new DiskPartition
             {
                 DiskNumber = loc.DiskNumber,
@@ -263,11 +284,7 @@ public static class DiskCatalog
                 Serial = loc.Serial,
                 DriveLetter = v.Letter.ToString(),
                 Label = v.Label,
-                FileSystem = v.FileSystem.Contains("NTFS", StringComparison.OrdinalIgnoreCase)
-                    ? FileSystemKind.Ntfs
-                    : v.FileSystem.Contains("FAT32", StringComparison.OrdinalIgnoreCase)
-                        ? FileSystemKind.Fat32
-                        : FileSystemKind.Unknown
+                FileSystem = fs
             });
         }
         result.Sort((a, b) => a.DiskNumber.CompareTo(b.DiskNumber));
@@ -280,18 +297,20 @@ public static class DiskCatalog
         {
             if (IsBitLockerPartition(partition)) return FileSystemKind.BitLocker;
 
-            var boot = disk.ReadBytes(partition.Offset, 512);
-            var fs = DetectFileSystem(boot);
-            if (fs is FileSystemKind.Ntfs or FileSystemKind.Fat32 or FileSystemKind.BitLocker)
+            var fs = FileSystemProbe.Detect(disk, partition.Offset, partition.Length);
+            if (fs is not (FileSystemKind.Raw or FileSystemKind.Unknown))
                 return fs;
 
             // Poškodený primárny boot sector? Skús záložný FAT32 boot (sektor 6).
-            try
+            if (partition.Length >= 7L * partition.SectorSize)
             {
-                var backup = disk.ReadBytes(partition.Offset + 6L * partition.SectorSize, 512);
-                if (Fat32BootSector.Parse(backup).IsValid) return FileSystemKind.Fat32;
+                try
+                {
+                    var backup = disk.ReadBytes(partition.Offset + 6L * partition.SectorSize, 512);
+                    if (Fat32BootSector.Parse(backup).IsValid) return FileSystemKind.Fat32;
+                }
+                catch { }
             }
-            catch { }
 
             // Alebo záložný NTFS boot sector na konci partície.
             if (partition.Length > partition.SectorSize)
@@ -313,35 +332,7 @@ public static class DiskCatalog
     }
 
     public static FileSystemKind DetectFileSystem(byte[] boot)
-    {
-        if (boot.Length < 512) return FileSystemKind.Unknown;
-
-        // BitLocker metadata: "-FVE-FS-" na offsete 3.
-        if (boot.Length >= 11 &&
-            boot[3] == (byte)'-' && boot[4] == (byte)'F' && boot[5] == (byte)'V' &&
-            boot[6] == (byte)'E' && boot[7] == (byte)'-' && boot[8] == (byte)'F' &&
-            boot[9] == (byte)'S' && boot[10] == (byte)'-')
-            return FileSystemKind.BitLocker;
-
-        if (boot[3] == (byte)'N' && boot[4] == (byte)'T' && boot[5] == (byte)'F' &&
-            boot[6] == (byte)'S')
-        {
-            var ntfs = NtfsBootSector.Parse(boot);
-            return ntfs.IsValid ? FileSystemKind.Ntfs : FileSystemKind.Unknown;
-        }
-
-        if (boot[3] == (byte)'E' && boot[4] == (byte)'X' && boot[5] == (byte)'F' &&
-            boot[6] == (byte)'A' && boot[7] == (byte)'T')
-            return FileSystemKind.ExFat;
-
-        var fat = Fat32BootSector.Parse(boot);
-        if (fat.IsValid) return FileSystemKind.Fat32;
-
-        if (boot[510] == 0x55 && boot[511] == 0xAA)
-            return FileSystemKind.Raw;
-
-        return FileSystemKind.Unknown;
-    }
+        => FileSystemProbe.Detect(boot);
 
     public static async Task<List<DiskPartition>> LoadImageAsync(string imagePath, CancellationToken ct)
     {
@@ -430,8 +421,7 @@ public static class DiskCatalog
             FileSystemKind fs = FileSystemKind.Unknown;
             try
             {
-                var boot = disk.ReadBytes(offset, 512);
-                fs = DetectFileSystem(boot);
+                fs = FileSystemProbe.Detect(disk, offset, length);
             }
             catch { }
 

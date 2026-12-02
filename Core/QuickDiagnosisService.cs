@@ -88,7 +88,7 @@ public static class QuickDiagnosisService
             {
                 var readWatch = System.Diagnostics.Stopwatch.StartNew();
                 var quickRead = QuickReadTest.Run(partition.DiskNumber, partition.DiskSize,
-                    smart.MediaType, smart.Interface, ct);
+                    smart.MediaType, smart.Interface, ct, partition.SectorSize);
                 Log.Info($"Diagnostika {partition.Display}: rýchly test čítania " +
                          $"{readWatch.ElapsedMilliseconds} ms ({quickRead.Rating})");
                 smart.ReadTestRan = quickRead.Ran;
@@ -120,6 +120,10 @@ public static class QuickDiagnosisService
                 "(heslom alebo recovery kľúčom) a pracujte s odomknutým zväzkom.";
             report.Actions.Add(RecommendedAction.SurfaceScan);
         }
+        else if (partition.FileSystem.IsUnsupported())
+        {
+            DiagnoseUnsupported(partition, report);
+        }
         else if (partition.IsWholeDisk &&
             partition.FileSystem is FileSystemKind.Raw or FileSystemKind.Unknown)
         {
@@ -148,6 +152,8 @@ public static class QuickDiagnosisService
         }
 
         if (partition.FileSystem != FileSystemKind.BitLocker &&
+            !partition.FileSystem.IsProtectedFromWrite() &&
+            !WriteSafety.IsVirtualOrRaid(partition.BusType) &&
             report.Smart is { } recoverySmart &&
             (recoverySmart.PendingSectors > 0 || recoverySmart.UncorrectableSectors > 0) &&
             !recoverySmart.Nvme &&
@@ -424,6 +430,43 @@ public static class QuickDiagnosisService
             report.Actions.Add(RecommendedAction.CopyFiles);
             report.Actions.Add(RecommendedAction.Repair);
         }
+    }
+
+    private static void DiagnoseUnsupported(DiskPartition partition, QuickDiagnosisReport report)
+    {
+        var name = partition.FileSystem.ToSlovak();
+        report.Severity = DiagnosisSeverity.Warning;
+        report.Title = $"{name} – nepodporovaný súborový systém";
+        report.Details =
+            $"Na zväzku som rozpoznal {name}. Táto verzia vie opravovať a zachraňovať " +
+            "súbory len z NTFS a FAT32.\n\n" +
+            $"Oprava {name} ani zápis do neho nie je dostupný. Môžete spustiť kontrolu povrchu " +
+            "len na čítanie; oprava vadných sektorov bude pri tomto filesystéme zablokovaná, " +
+            "aby sa nepoškodili dáta.";
+
+        if (partition.FileSystem == FileSystemKind.ReFs)
+            report.Details += "\n\nReFS (napr. Dev Drive na Windows 11) sa nedá čítať ako NTFS. " +
+                              "Ak potrebujete záchranu, použite nástroj, ktorý ReFS podporuje, " +
+                              "alebo obnovte dáta zo zálohy.";
+        else if (partition.FileSystem == FileSystemKind.Apfs)
+            report.Details += "\n\nAPFS je filesystém macOS. Windows ho natívne nečíta; " +
+                              "na záchranu použite Mac alebo špecializovaný nástroj.";
+        else if (partition.FileSystem is FileSystemKind.Ext4 or FileSystemKind.Btrfs or
+                 FileSystemKind.Xfs)
+            report.Details += "\n\nIde o linuxový filesystém. Windows ho nečíta; " +
+                              "na záchranu použite Linux alebo špecializovaný nástroj.";
+        else if (partition.FileSystem == FileSystemKind.Luks)
+            report.Details += "\n\nLUKS je šifrovaný linuxový zväzok. Bez odomknutia " +
+                              "nie je možné čítať jeho obsah a zápis by ho poškodil.";
+        else if (partition.FileSystem == FileSystemKind.HfsPlus)
+            report.Details += "\n\nHFS+ je starší filesystém macOS. Windows ho nečíta; " +
+                              "na záchranu použite Mac alebo špecializovaný nástroj.";
+        else if (partition.FileSystem == FileSystemKind.Iso9660)
+            report.Details += "\n\nISO9660 je obraz optického média. Záchrana súborov " +
+                              "pre tento formát nie je implementovaná.";
+
+        if (!partition.IsImage && partition.DiskNumber >= 0)
+            report.Actions.Add(RecommendedAction.SurfaceScan);
     }
 
     private static void DiagnoseRaw(QuickDiagnosisReport report)

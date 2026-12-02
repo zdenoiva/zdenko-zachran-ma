@@ -35,7 +35,7 @@ public static class QuickReadTest
     private static readonly TimeSpan Budget = TimeSpan.FromSeconds(6);
 
     public static QuickReadResult Run(int diskNumber, long diskSize, string mediaType,
-        string busType, CancellationToken ct)
+        string busType, CancellationToken ct, int sectorSize = 512)
     {
         var result = new QuickReadResult();
         if (diskNumber < 0 || diskSize < BlockSize) return result;
@@ -44,7 +44,7 @@ public static class QuickReadTest
         if (totalBlocks < 1) return result;
 
         var positions = PickPositions(totalBlocks);
-        var task = Task.Run(() => Measure(diskNumber, diskSize, positions, result, ct),
+        var task = Task.Run(() => Measure(diskNumber, diskSize, positions, result, ct, sectorSize),
             CancellationToken.None);
         try
         {
@@ -91,10 +91,10 @@ public static class QuickReadTest
     }
 
     private static void Measure(int diskNumber, long diskSize, int[] positions,
-        QuickReadResult result, CancellationToken ct)
+        QuickReadResult result, CancellationToken ct, int sectorSize)
     {
         var stopwatch = Stopwatch.StartNew();
-        using var reader = new DirectDiskReader(diskNumber);
+        using var reader = new DirectDiskReader(diskNumber, sectorSize);
         result.Direct = reader.Direct;
         var buffer = new byte[BlockSize];
 

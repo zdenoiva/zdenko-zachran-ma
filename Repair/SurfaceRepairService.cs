@@ -31,11 +31,10 @@ public static class SurfaceRepairService
         Action<string> log,
         CancellationToken ct)
     {
-        if (disk.IsCurrentSystem)
-            throw new InvalidOperationException("Aktuálny systémový disk nie je možné opravovať zápisom.");
-        var appDisk = VolumeMapper.GetDiskNumberForPath(Environment.ProcessPath ?? "");
-        if (appDisk >= 0 && appDisk == disk.Number)
-            throw new InvalidOperationException("Program beží z tohto disku. Spustite ho z iného disku.");
+        var safety = await WriteSafety.CheckAsync(disk, WriteIntent.SurfaceRepair, ct)
+            .ConfigureAwait(false);
+        if (!safety.Allowed)
+            throw new InvalidOperationException(safety.Reason);
 
         var result = new SurfaceRepairResult();
         if (badSectors.Count == 0)
@@ -44,7 +43,15 @@ public static class SurfaceRepairService
             return result;
         }
 
+        int sectorSize = disk.SectorSize is 512 or 1024 or 2048 or 4096 ? disk.SectorSize : 512;
+        var targets = badSectors
+            .Select(offset => offset - offset % sectorSize)
+            .Distinct()
+            .OrderBy(x => x)
+            .ToList();
+
         result.BackupPath = CreateBackupPath();
+        log($"Veľkosť sektora: {sectorSize} B");
         log($"Záloha čitateľných dát: {result.BackupPath}");
         log("Disk sa dočasne odpojí, aby zápis neblokovali pripojené volumes.");
 
@@ -53,14 +60,14 @@ public static class SurfaceRepairService
         {
             var device = $@"\\.\PhysicalDrive{disk.Number}";
             using var stream = new FileStream(device, FileMode.Open, FileAccess.ReadWrite,
-                FileShare.ReadWrite, 4096, FileOptions.None);
+                FileShare.ReadWrite, Math.Max(4096, sectorSize), FileOptions.None);
 
-            var sector = new byte[512];
-            var zero = new byte[512];
+            var sector = new byte[sectorSize];
+            var zero = new byte[sectorSize];
             var backup = new StringBuilder();
             int attempted = 0;
 
-            foreach (var offset in badSectors.Distinct().OrderBy(x => x))
+            foreach (var offset in targets)
             {
                 ct.ThrowIfCancellationRequested();
                 attempted++;
@@ -78,14 +85,14 @@ public static class SurfaceRepairService
                 try
                 {
                     stream.Position = offset;
-                    stream.Write(readOk ? sector : zero, 0, 512);
+                    stream.Write(readOk ? sector : zero, 0, sectorSize);
                     stream.Flush(true);
                 }
                 catch (Exception ex)
                 {
                     result.Failed++;
                     log($"Sektor {offset:N0}: zápis zlyhal: {ex.Message}");
-                    progress?.Report(new SurfaceRepairProgress(attempted, badSectors.Count,
+                    progress?.Report(new SurfaceRepairProgress(attempted, targets.Count,
                         result.Repaired, result.Failed, offset, "Zápis zlyhal"));
                     continue;
                 }
@@ -101,7 +108,7 @@ public static class SurfaceRepairService
                     log($"Sektor {offset:N0}: po zápise stále nečitateľný.");
                 }
 
-                progress?.Report(new SurfaceRepairProgress(attempted, badSectors.Count,
+                progress?.Report(new SurfaceRepairProgress(attempted, targets.Count,
                     result.Repaired, result.Failed, offset, "Opravujem sektory"));
             }
 
@@ -116,7 +123,7 @@ public static class SurfaceRepairService
                     .ConfigureAwait(false);
         }
 
-        result.Attempted = badSectors.Count;
+        result.Attempted = targets.Count;
         result.Summary =
             $"Oprava povrchu: {result.Repaired:N0} sektorov čitateľných po zápise, " +
             $"{result.Failed:N0} stále chybných.";

@@ -23,6 +23,9 @@ internal static class SelfTest
         TestFat32();
         TestSmartText();
         TestBitLockerDetection();
+        TestFileSystemSignatures();
+        TestUnsupportedImage();
+        TestUnsupportedDiagnosis();
         TestSystemFileDetection();
         TestUpdates();
         TestBootParsing();
@@ -266,6 +269,129 @@ internal static class SelfTest
         boot[10] = (byte)'-';
         Check(DiskCatalog.DetectFileSystem(boot) == FileSystemKind.BitLocker,
             "BitLocker signatúra sa rozpozná");
+    }
+
+    private static void TestFileSystemSignatures()
+    {
+        var refs = new byte[512];
+        Encoding.ASCII.GetBytes("ReFS").CopyTo(refs, 3);
+        refs[510] = 0x55;
+        refs[511] = 0xAA;
+        Check(DiskCatalog.DetectFileSystem(refs) == FileSystemKind.ReFs,
+            "ReFS signatúra sa rozpozná");
+
+        var apfs = new byte[512];
+        Encoding.ASCII.GetBytes("NXSB").CopyTo(apfs, 0x20);
+        apfs[510] = 0x55;
+        apfs[511] = 0xAA;
+        Check(DiskCatalog.DetectFileSystem(apfs) == FileSystemKind.Apfs,
+            "APFS signatúra sa rozpozná");
+
+        var xfs = new byte[512];
+        Encoding.ASCII.GetBytes("XFSB").CopyTo(xfs, 0);
+        xfs[510] = 0x55;
+        xfs[511] = 0xAA;
+        Check(DiskCatalog.DetectFileSystem(xfs) == FileSystemKind.Xfs,
+            "XFS signatúra sa rozpozná");
+
+        var luks = new byte[512];
+        Encoding.ASCII.GetBytes("LUKS").CopyTo(luks, 0);
+        luks[4] = 0xBA;
+        luks[5] = 0xBE;
+        luks[510] = 0x55;
+        luks[511] = 0xAA;
+        Check(DiskCatalog.DetectFileSystem(luks) == FileSystemKind.Luks,
+            "LUKS signatúra sa rozpozná");
+
+        var ext4 = new byte[0x500];
+        ext4[0x438] = 0x53;
+        ext4[0x439] = 0xEF;
+        Check(DiskCatalog.DetectFileSystem(ext4) == FileSystemKind.Ext4,
+            "ext4 signatúra sa rozpozná");
+
+        var btrfs = new byte[0x10050];
+        Encoding.ASCII.GetBytes("_BHRfS_M").CopyTo(btrfs, 0x10040);
+        Check(DiskCatalog.DetectFileSystem(btrfs) == FileSystemKind.Btrfs,
+            "Btrfs signatúra sa rozpozná");
+
+        var hfs = new byte[0x500];
+        hfs[0x400] = (byte)'H';
+        hfs[0x401] = (byte)'+';
+        Check(DiskCatalog.DetectFileSystem(hfs) == FileSystemKind.HfsPlus,
+            "HFS+ signatúra sa rozpozná");
+
+        var iso = new byte[0x8010];
+        Encoding.ASCII.GetBytes("CD001").CopyTo(iso, 0x8001);
+        Check(DiskCatalog.DetectFileSystem(iso) == FileSystemKind.Iso9660,
+            "ISO9660 signatúra sa rozpozná");
+
+        Check(FileSystemKind.ReFs.IsUnsupported() && !FileSystemKind.ReFs.IsSupportedForRepair(),
+            "ReFS je nepodporovaný na opravu");
+        Check(FileSystemKind.BitLocker.IsProtectedFromWrite(),
+            "BitLocker je chránený pred zápisom");
+
+        var raid = new DiskInfo { BusType = "RAID" };
+        Check(raid.IsVirtualOrRaid && raid.IsWriteProtectedForSurface,
+            "RAID blokuje opravu povrchu");
+
+        var refsDisk = new DiskInfo { BusType = "USB" };
+        refsDisk.FileSystems.Add(FileSystemKind.ReFs);
+        Check(refsDisk.IsWriteProtectedForSurface,
+            "ReFS na disku blokuje opravu povrchu");
+    }
+
+    private static void TestUnsupportedImage()
+    {
+        string? path = null;
+        try
+        {
+            path = Path.Combine(Path.GetTempPath(), $"zdenko-refs-{Guid.NewGuid():N}.img");
+            var image = new byte[1024 * 1024];
+            Encoding.ASCII.GetBytes("ReFS").CopyTo(image, 3);
+            image[510] = 0x55;
+            image[511] = 0xAA;
+            File.WriteAllBytes(path, image);
+
+            var parts = DiskCatalog.LoadImage(path, CancellationToken.None);
+            Check(parts.Count == 1 && parts[0].FileSystem == FileSystemKind.ReFs,
+                "Obraz ReFS sa rozpozná");
+            Check(parts.Count == 1 && parts[0].Display.Contains("ReFS", StringComparison.Ordinal),
+                "Obraz ReFS zobrazí názov");
+        }
+        catch (Exception ex)
+        {
+            Lines.Add("FAIL ReFS obraz: " + ex);
+            _failed++;
+        }
+        finally
+        {
+            try { if (path is not null && File.Exists(path)) File.Delete(path); } catch { }
+        }
+    }
+
+    private static void TestUnsupportedDiagnosis()
+    {
+        var partition = new DiskPartition
+        {
+            DiskNumber = -1,
+            PartitionNumber = 1,
+            Offset = 0,
+            Length = 1024 * 1024,
+            DiskSize = 1024 * 1024,
+            SectorSize = 512,
+            FileSystem = FileSystemKind.ReFs,
+            PartitionType = "Basic"
+        };
+
+        var report = QuickDiagnosisService.RunAsync(partition, CancellationToken.None)
+            .GetAwaiter().GetResult();
+        Check(report.Title.Contains("ReFS", StringComparison.Ordinal),
+            "Sprievodca pomenuje ReFS");
+        Check(!report.Actions.Contains(RecommendedAction.Repair),
+            "Pre ReFS sa neponúka oprava");
+        Check(!report.Actions.Contains(RecommendedAction.TryNtfs) &&
+              !report.Actions.Contains(RecommendedAction.TryFat32),
+            "Pre ReFS sa neponúka NTFS/FAT32");
     }
 
     private static void TestSmartText()

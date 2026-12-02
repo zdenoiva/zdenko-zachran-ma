@@ -33,11 +33,15 @@ public sealed class DirectDiskReader : IDisposable
     private readonly RawDisk? _fallback;
     private readonly IntPtr _allocation;
     private readonly IntPtr _aligned;
+    private readonly int _sectorSize;
 
     public bool Direct { get; }
 
-    public DirectDiskReader(int diskNumber)
+    public DirectDiskReader(int diskNumber, int sectorSize = 512)
     {
+        if (sectorSize is not (512 or 1024 or 2048 or 4096)) sectorSize = 512;
+        _sectorSize = sectorSize;
+
         var path = $@"\\.\PhysicalDrive{diskNumber}";
         try
         {
@@ -53,10 +57,11 @@ public sealed class DirectDiskReader : IDisposable
             long address = allocation.ToInt64();
             var aligned = new IntPtr((address + 4095) & ~4095L);
 
-            // Otestujeme, či radič no-buffering naozaj podporuje.
+            // Otestujeme, či radič no-buffering naozaj podporuje. Na 4Kn disku
+            // musí byť testovací zápis veľký aspoň jeden fyzický sektor.
             if (!SetFilePointerEx(handle, 0, out _, 0) ||
-                !ReadFile(handle, aligned, 512, out int read, IntPtr.Zero) ||
-                read != 512)
+                !ReadFile(handle, aligned, _sectorSize, out int read, IntPtr.Zero) ||
+                read != _sectorSize)
             {
                 handle.Dispose();
                 Marshal.FreeHGlobal(allocation);
@@ -70,7 +75,7 @@ public sealed class DirectDiskReader : IDisposable
         }
         catch
         {
-            _fallback = new RawDisk(diskNumber, 512, 0);
+            _fallback = new RawDisk(diskNumber, _sectorSize, 0);
             Direct = false;
         }
     }
@@ -78,7 +83,7 @@ public sealed class DirectDiskReader : IDisposable
     public void ReadAt(long offset, byte[] managedBuffer, int length)
     {
         if (length <= 0) return;
-        if (_handle is not null && offset % 512 == 0 && length % 512 == 0)
+        if (_handle is not null && offset % _sectorSize == 0 && length % _sectorSize == 0)
         {
             try
             {

@@ -126,6 +126,7 @@ public sealed class SurfacePanel : UserControl
         card.Job.PromptRepairOnFinish = false;
         var snapshot = card.Job.Snapshot();
         if (snapshot.State != SurfaceJobState.Done || snapshot.BadSectors == 0) return;
+        if (card.Job.Disk.IsWriteProtectedForSurface) return;
 
         _autoRepairRunning = true;
         try
@@ -434,7 +435,7 @@ public sealed class SurfacePanel : UserControl
             (string.IsNullOrWhiteSpace(Fmt.Serial(d.Serial)) ? "" : " · S/N " + Fmt.Serial(d.Serial));
 
         var appDisk = VolumeMapper.GetDiskNumberForPath(Environment.ProcessPath ?? "");
-        string blocked = "";
+        string blocked = WriteSafety.DescribeSurfaceBlock(d);
         if (d.IsCurrentSystem)
             blocked = "Aktuálny systémový disk: kontrola povrchu je povolená len na čítanie; oprava zápisom je zablokovaná.";
         else if (appDisk >= 0 && appDisk == d.Number)

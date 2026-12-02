@@ -615,7 +615,9 @@ public sealed class SurfaceJobCard : Panel
 
         bool hasData = Job.HasData;
         bool repairEnabled = !Job.IsActive && s.BadSectors > 0 &&
-                             !Job.Disk.IsCurrentSystem && _appDisk != Job.Disk.Number;
+                             !Job.Disk.IsCurrentSystem &&
+                             !Job.Disk.IsWriteProtectedForSurface &&
+                             _appDisk != Job.Disk.Number;
         _btnStop.Enabled = s.State == SurfaceJobState.Running;
         _btnHeaderStop.Visible = s.State == SurfaceJobState.Running;
         _btnReport.Enabled = hasData;

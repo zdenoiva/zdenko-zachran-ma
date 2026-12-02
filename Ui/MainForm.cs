@@ -1289,6 +1289,18 @@ public sealed class MainForm : Form
             return;
         }
 
+        if (partition.FileSystem.IsProtectedFromWrite() ||
+            WriteSafety.IsVirtualOrRaid(partition.BusType))
+        {
+            var reason = partition.FileSystem.IsProtectedFromWrite()
+                ? $"Disk obsahuje {partition.FileSystem.ToSlovak()} – do tohto zväzku sa nesmie zapisovať."
+                : $"Disk je virtuálny, RAID alebo Storage Spaces ({partition.BusType}).";
+            MessageBox.Show(reason + "\n\nZáchrana z nestabilných sektorov je pre tento disk zablokovaná.",
+                "Záchrana z nestabilných sektorov", MessageBoxButtons.OK,
+                MessageBoxIcon.Warning);
+            return;
+        }
+
         var confirm = MessageBox.Show(
             "Program prejde celý disk (najprv len čítanie), nájde nestabilné a " +
             "nečitateľné sektory a potom sa ich pokúsi opraviť zápisom, aby ich disk " +

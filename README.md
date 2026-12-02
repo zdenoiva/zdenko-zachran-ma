@@ -1,6 +1,6 @@
 # Zdenko, zachráň ma!
 
-**Verzia 2.44** · © 2026 **Zdenko Ivančík**
+**Verzia 2.45** · © 2026 **Zdenko Ivančík**
 
 Nekomerčné použitie je povolené. **Komerčné použitie je možné len s výslovným
 súhlasom autora.**
@@ -12,7 +12,7 @@ potvrdenia.
 - GitHub: <https://github.com/zdenoiva/zdenko-zachran-ma>
 - Releases: <https://github.com/zdenoiva/zdenko-zachran-ma/releases>
 - Stránka na stiahnutie: <https://zdenoiva.github.io/zdenko-zachran-ma/>
-- Aktuálna verzia: **2.44**
+- Aktuálna verzia: **2.45**
 
 ## Inštalácia alebo prenosné spustenie
 
@@ -20,7 +20,7 @@ potvrdenia.
   - **jeden súbor**, self-contained, nepotrebuje .NET ani inštaláciu
   - skopírujte ho na iný počítač a spustite
   - všetky potrebné natívne knižnice sa rozbalia dočasne automaticky
-- **Inštalátor:** `dist\ZachranaDisku-Setup-2.44.exe`
+- **Inštalátor:** `dist\ZachranaDisku-Setup-2.45.exe`
   - po spustení ponúkne dve možnosti:
     - **Nainštalovať do počítača** (Program Files, Štart, odinštalovanie cez
       Nastavenia → Aplikácie)
@@ -46,7 +46,7 @@ potvrdenia.
 ### Automatická detekcia
 - zobrazí fyzické disky a **všetky partície**, aj bez písmena
 - prečíta MBR/GPT, offset a veľkosť partície
-- rozpozná **NTFS**, **FAT32**, **exFAT** (len označí) a **RAW**
+- rozpozná **NTFS**, **FAT32**, **exFAT** (len označí), **BitLocker**, **ReFS**,\n  **ext4**, **APFS**, **Btrfs**, **XFS**, **LUKS**, **HFS+** a **ISO9660**;\n  nepodporovaný systém zobrazí menom a zakáže jeho opravu
 - pri poškodenom primárnom boot sectore skúsi záložný boot sector
 - pri RAW sa opýta: **NTFS / FAT32 / Neviem**; pri „Neviem“ vyskúša oba
   parsery len na čítanie
@@ -261,7 +261,7 @@ winget install JRSoftware.InnoSetup
 .\make-installer.ps1
 ```
 
-Výsledok: `dist\ZachranaDisku-Setup-2.44.exe`.
+Výsledok: `dist\ZachranaDisku-Setup-2.45.exe`.
 
 ## Vydanie novej verzie
 
@@ -284,7 +284,7 @@ Potom commitnite a pushnite `latest.json` a `CHANGELOG.md`:
 
 ```powershell
 git add latest.json CHANGELOG.md
-git commit -m "Release v2.44"
+git commit -m "Release v2.45"
 git push
 ```
 
