@@ -1,20 +1,19 @@
 {
-  "version": "2.40",
-  "tag": "v2.40",
-  "publishedAt": "2026-12-02T07:17:44Z",
+  "version": "2.41",
+  "tag": "v2.41",
+  "publishedAt": "2026-12-02T07:32:48Z",
   "pageUrl": "https://zdenoiva.github.io/zdenko-zachran-ma/",
-  "portableUrl": "https://github.com/zdenoiva/zdenko-zachran-ma/releases/download/v2.40/ZachranaDisku.exe",
-  "installerUrl": "https://github.com/zdenoiva/zdenko-zachran-ma/releases/download/v2.40/ZachranaDisku-Setup-2.40.exe",
-  "sha256": "52fcb414d1e136f0e427dcb7ffffed670446b4e4947851c8f413df0ebb29172b",
-  "installerSha256": "ea2802638d2e0e582dc8c4be5f28f9f5c3da9b953675c22ac97cf9c7ac8f157e",
-  "size": 52420358,
-  "installerSize": 47376264,
+  "portableUrl": "https://github.com/zdenoiva/zdenko-zachran-ma/releases/download/v2.41/ZachranaDisku.exe",
+  "installerUrl": "https://github.com/zdenoiva/zdenko-zachran-ma/releases/download/v2.41/ZachranaDisku-Setup-2.41.exe",
+  "sha256": "e3e3c454bddded5978fbc5f54e3d5aa0432bf8cc12d98ab5c1bcc2f67757c590",
+  "installerSha256": "66b9c4b21dfaf256a0854d1f8dee20566ee4baf5755b22c3ad533765be08b60a",
+  "size": 52421145,
+  "installerSize": 47378828,
   "changelog": [
-    "**BitLocker sa už nezobrazuje ako RAW**:",
-    "zväzok sa rozpozná podľa GPT typu",
-    "v zozname je `BitLocker`, karta hlási „BitLocker — šifrovaný zväzok“",
-    "program už neponúka „Skúsiť NTFS“ ani „Skúsiť FAT32“ — na zašifrovanom",
-    "dáta sú čitateľné len po odomknutí BitLockeru vo Windows (heslo alebo",
-    "Self-test overuje rozpoznanie `-FVE-FS-` signatúry."
+    "**Automatické obnovenie zoznamu po pripojení/odpojení USB disku**:",
+    "appka reaguje na `WM_DEVICECHANGE` a po 1,5 s obnoví zoznam diskov,",
+    "už netreba ručne klikať „Obnoviť zoznam“ po zapojení disku",
+    "Overené: WD1600HLFS cez ASMedia ASM1153 sa v katalógu zobrazí ako",
+    "BitLocker rozpoznanie z 2.40 zostáva."
   ]
 }
