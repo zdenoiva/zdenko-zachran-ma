@@ -44,7 +44,7 @@ public sealed class DiskInfo
 
     /// <summary>Oprava povrchu zápisom je pri tomto disku nebezpečná alebo nemožná.</summary>
     public bool IsWriteProtectedForSurface =>
-        AppState.SafeMode || IsCurrentSystem || IsVirtualOrRaid || IsReadOnly ||
+        IsCurrentSystem || IsVirtualOrRaid || IsReadOnly ||
         AtaSecurityEnabled || AtaSecurityLocked ||
         FileSystems.Any(f => f.IsProtectedFromWrite());
 

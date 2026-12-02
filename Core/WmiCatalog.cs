@@ -54,6 +54,51 @@ public static class WmiCatalog
         bool includeHidden)
         => Task.Run(() => LoadPartitions(ct, includeHidden), ct);
 
+    /// <summary>
+    /// Po `diskpart create partition` vráti číslo najväčšej dátovej partície
+    /// (na GPT sa pred ňu vytvorí 16 MB MSR, takže číslo 1 nie je dáta).
+    /// </summary>
+    public static int GetLargestDataPartitionNumber(int diskNumber)
+    {
+        if (!EnsureAvailable() || diskNumber < 0) return 0;
+        try
+        {
+            using var searcher = new ManagementObjectSearcher(StorageNamespace,
+                $"SELECT * FROM MSFT_Partition WHERE DiskNumber = {diskNumber}");
+            using var records = searcher.Get();
+
+            int best = 0;
+            long bestSize = 0;
+            foreach (ManagementObject obj in records)
+            {
+                using (obj)
+                {
+                    if (IsReservedPartition(ToStr(obj, "GptType"))) continue;
+                    int number = ToInt(obj, "PartitionNumber");
+                    long size = ToLong(obj, "Size");
+                    if (number > 0 && size > bestSize)
+                    {
+                        best = number;
+                        bestSize = size;
+                    }
+                }
+            }
+            return best;
+        }
+        catch
+        {
+            return 0;
+        }
+    }
+
+    private static bool IsReservedPartition(string gptType)
+    {
+        var guid = gptType.Trim().Trim('{', '}').ToLowerInvariant();
+        return guid == DiskPartition.EspGptType ||
+               guid == DiskPartition.MsrGptType ||
+               guid == DiskPartition.RecoveryGptType;
+    }
+
     private static List<DiskPartition> LoadPartitions(CancellationToken ct, bool includeHidden)
     {
         var result = new List<DiskPartition>();

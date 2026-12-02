@@ -1,5 +1,23 @@
 # Zdenko, zachráň ma! — changelog
 
+## [2.48] - 2026-12-02
+
+- **Zápisové operácie už nepotrebujú PowerShell**:
+  - offline/online disk, `clean`, `convert`, vytvorenie partície, formát a
+    priradenie písmena idú cez `diskpart.exe`
+  - oprava povrchu a vymazanie disku tak fungujú aj v obmedzenom režime
+    bez PowerShellu
+  - pri GPT sa vyberie najväčšia dátová partícia, aby sa neformátoval 16 MB
+    MSR priestor
+- **Obmedzený režim je plnohodnotnejší**: povolená je kontrola povrchu,
+  záchrana sektorov, vymazanie disku a vytvorenie partície; obnovenie ACL a
+  `Repair-Volume` môžu zostať nedostupné.
+- `diskpart.exe` je doplnený do kontroly systémových nástrojov.
+- Overené na dočasnom VHDX: `clean` → `convert gpt` → partícia → NTFS formát
+  → písmeno, cez skutočný `DiskPartRunner` (bez PowerShellu).
+- Overené: `--nopowershell --catalog`, `--diagnosedisk` a UI screenshoty
+  Disk/Povrch v obmedzenom režime.
+
 ## [2.47] - 2026-12-02
 
 - **Boot oprava je chránená pred BitLockerom**: ak je Windows na BitLocker

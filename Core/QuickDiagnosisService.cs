@@ -212,14 +212,13 @@ public static class QuickDiagnosisService
                     report.DisabledActions.Add(action);
             }
 
-            Disable(RecommendedAction.RecoverUnstable);
-            Disable(RecommendedAction.CreatePartition);
+            // Priradenie písmena ide cez VolumeAccessFixer (mountvol/PowerShell).
             Disable(RecommendedAction.AssignLetter);
 
             report.Details +=
-                "\n\nObmedzený režim: Windows PowerShell je zablokovaný. Čítanie, diagnostika, " +
-                "skenovanie a záchrana súborov fungujú; oprava zápisom, vymazanie disku a " +
-                "vytvorenie partície nie sú dostupné.";
+                "\n\nObmedzený režim: Windows PowerShell je zablokovaný. Disky sa načítajú cez WMI, " +
+                "oprava povrchu a vymazanie disku idú cez diskpart. Pokročilé operácie " +
+                "(obnovenie ACL, Repair-Volume) nemusia byť dostupné.";
         }
 
         return report;

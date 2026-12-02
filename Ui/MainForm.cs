@@ -368,8 +368,9 @@ public sealed class MainForm : Form
             stack.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             var safe = new Label
             {
-                Text = "PowerShell je zablokovaný – čítanie, skenovanie a záchrana súborov fungujú; " +
-                       "oprava zápisom a vymazanie disku nie sú v tomto režime dostupné.",
+                Text = "PowerShell je zablokovaný – disky sa načítajú cez WMI, oprava povrchu a " +
+                       "vymazanie idú cez diskpart. Pokročilé operácie (ACL, Repair-Volume) " +
+                       "nemusia byť dostupné.",
                 AutoSize = true,
                 ForeColor = Color.FromArgb(255, 226, 150),
                 BackColor = Color.Transparent,

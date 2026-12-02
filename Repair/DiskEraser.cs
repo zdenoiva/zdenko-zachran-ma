@@ -37,8 +37,6 @@ public static class DiskEraser
         if (safety.NeedsExtraConfirmation)
             log(safety.Reason);
 
-        PowerShellProbe.Require("vymazanie disku");
-
         if (disk.Size <= 0)
             throw new InvalidOperationException("Neznáma veľkosť disku.");
 
@@ -58,27 +56,19 @@ public static class DiskEraser
         else
         {
             log($"=== ODSTRÁNENIE PARTÍCIÍ: Disk {disk.Number} · {disk.Model} · {Fmt.Bytes(disk.Size)} ===");
-            await RunPowerShellAsync($"""
-$ErrorActionPreference = 'Stop'
-Set-Disk -Number {disk.Number} -IsOffline $false -ErrorAction SilentlyContinue
-Set-Disk -Number {disk.Number} -IsReadOnly $false -ErrorAction SilentlyContinue
-Clear-Disk -Number {disk.Number} -RemoveData -RemoveOEM -Confirm:$false -ErrorAction Stop
-""", log, ct).ConfigureAwait(false);
-            log("Partície a dátové štruktúry boli odstránené.");
         }
+
+        // Vyčistenie a vytvorenie partície cez diskpart.exe (bez PowerShellu).
+        await DiskPartRunner.ClearAndCreateAsync(disk.Number, options, log, ct).ConfigureAwait(false);
+        if (!options.FullWipe)
+            log("Partície a dátové štruktúry boli odstránené.");
 
         string drive = "";
         if (options.CreatePartition)
         {
-            drive = await CreatePartitionAsync(disk, options, log, ct).ConfigureAwait(false);
-            log($"Vytvorená partícia {options.FileSystem} {(string.IsNullOrWhiteSpace(drive) ? "(bez písmena)" : drive + ":")}");
-        }
-        else
-        {
-            await RunPowerShellAsync($"""
-$ErrorActionPreference = 'Stop'
-Set-Disk -Number {disk.Number} -IsOffline $false -ErrorAction SilentlyContinue
-""", log, ct).ConfigureAwait(false);
+            drive = await FindDriveLetterAsync(disk.Number, options.Letter, ct).ConfigureAwait(false);
+            log($"Vytvorená partícia {options.FileSystem} " +
+                $"{(string.IsNullOrWhiteSpace(drive) ? "(bez písmena)" : drive + ":")}");
         }
 
         return new EraseResult
@@ -87,22 +77,24 @@ Set-Disk -Number {disk.Number} -IsOffline $false -ErrorAction SilentlyContinue
             DriveLetter = drive,
             Summary = options.FullWipe
                 ? "Disk bol prepísaný nulami."
-                : "Partície boli odstránené.",
-            };
+                : "Partície boli odstránené."
+        };
     }
 
     private static async Task WipeRawAsync(DiskInfo disk, IProgress<EraseProgress>? progress,
         Action<string> log, CancellationToken ct)
     {
-        await RunPowerShellAsync($"""
-$ErrorActionPreference = 'SilentlyContinue'
-Set-Disk -Number {disk.Number} -IsReadOnly $false
-Set-Disk -Number {disk.Number} -IsOffline $false
-Set-Disk -Number {disk.Number} -IsOffline $true
-""", log, ct).ConfigureAwait(false);
+        try
+        {
+            await DiskPartRunner.SetOfflineAsync(disk.Number, true, log, ct).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            log("Disk sa nepodarilo odpojiť: " + ex.Message + " Pokračujem online.");
+        }
 
         var device = $@"\\.\PhysicalDrive{disk.Number}";
-        log($"Otváram {device} pre zápis…");
+        log($"Otváram {device} pre zápis");
 
         try
         {
@@ -146,15 +138,13 @@ Set-Disk -Number {disk.Number} -IsOffline $true
             {
                 try
                 {
-                    await RunPowerShellAsync($"""
-$ErrorActionPreference = 'SilentlyContinue'
-Set-Disk -Number {disk.Number} -IsOffline $false
-""", log, CancellationToken.None).ConfigureAwait(false);
+                    await DiskPartRunner.SetOfflineAsync(disk.Number, false, log, CancellationToken.None)
+                        .ConfigureAwait(false);
                 }
                 catch { }
             }
 
-            log("Verifikujem prvé a posledné sektory…");
+            log("Verifikujem prvý a posledný sektor");
             using var raw = new RawDisk(disk.Number, sectorSize, disk.Size);
             int verifySize = (int)Math.Min(Math.Max(4096, sectorSize), total);
             byte[]? first = null;
@@ -169,7 +159,7 @@ Set-Disk -Number {disk.Number} -IsOffline $false
                 throw new InvalidOperationException("Verifikácia zlyhala: na disku zostali nenulové dáta.");
 
             log(first is not null && last is not null
-                ? "Verifikácia: prvé aj posledné sektory sú nulové."
+                ? "Verifikácia: prvý aj posledný sektor sú nulové."
                 : "Zápis prebehol; časť overenia nebola dostupná.");
         }
         catch (OperationCanceledException)
@@ -179,38 +169,37 @@ Set-Disk -Number {disk.Number} -IsOffline $false
         }
         catch (UnauthorizedAccessException ex)
         {
-            throw new IOException("Disk sa nepodarilo otvoriť na zápis. Je disk v poriadku a máte administrátorské práva?", ex);
+            throw new IOException(
+                "Disk sa nepodarilo otvoriť na zápis. Je disk v poriadku a máte administrátorské práva?", ex);
         }
     }
 
-    private static async Task<string> CreatePartitionAsync(DiskInfo disk, EraseOptions options,
-        Action<string> log, CancellationToken ct)
+    private static async Task<string> FindDriveLetterAsync(int diskNumber, char? requested,
+        CancellationToken ct)
     {
-        var script = new System.Text.StringBuilder();
-        script.AppendLine("$ErrorActionPreference = 'Stop'");
-        script.AppendLine($"Set-Disk -Number {disk.Number} -IsOffline $false -ErrorAction SilentlyContinue");
-        script.AppendLine($"Set-Disk -Number {disk.Number} -IsReadOnly $false -ErrorAction SilentlyContinue");
-        script.AppendLine($"Initialize-Disk -Number {disk.Number} -PartitionStyle {options.PartitionStyle} -Confirm:$false -ErrorAction Stop");
+        if (requested is { } letter)
+            return char.ToUpperInvariant(letter).ToString();
 
-        string partition;
-        if (options.Letter is { } letter)
-            partition = $"$p = New-Partition -DiskNumber {disk.Number} -UseMaximumSize -DriveLetter {letter} -ErrorAction Stop";
-        else
-            partition = $"$p = New-Partition -DiskNumber {disk.Number} -UseMaximumSize -AssignDriveLetter -ErrorAction Stop";
-        script.AppendLine(partition);
-
-        var fs = options.FileSystem.Equals("FAT32", StringComparison.OrdinalIgnoreCase) ? "FAT32" : "NTFS";
-        var label = options.Label.Replace("'", "''");
-        script.AppendLine($"$letter = [string]$p.DriveLetter");
-        script.AppendLine($"Format-Volume -Partition $p -FileSystem {fs} -NewFileSystemLabel '{label}' -Confirm:$false -Force -ErrorAction Stop | Out-Null");
-        script.AppendLine("if (-not $letter) { $letter = [string](Get-Partition -DiskNumber " + disk.Number +
-                          " -PartitionNumber $p.PartitionNumber).DriveLetter }");
-        script.AppendLine("[string]$letter");
-
-        var output = await RunPowerShellAsync(script.ToString(), log, ct).ConfigureAwait(false);
-        var line = output.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)
-            .LastOrDefault()?.Trim() ?? "";
-        return line.Length == 1 && line[0] is >= 'A' and <= 'Z' ? line : "";
+        var deadline = DateTime.UtcNow.AddSeconds(8);
+        while (DateTime.UtcNow < deadline)
+        {
+            ct.ThrowIfCancellationRequested();
+            foreach (var drive in DriveInfo.GetDrives())
+            {
+                try
+                {
+                    if (string.IsNullOrEmpty(drive.Name) || drive.Name.Length < 2) continue;
+                    char candidate = char.ToUpperInvariant(drive.Name[0]);
+                    if (candidate is < 'D' or > 'Z') continue;
+                    var location = VolumeMapper.Locate(candidate);
+                    if (location.IsValid && location.DiskNumber == diskNumber)
+                        return candidate.ToString();
+                }
+                catch { }
+            }
+            await Task.Delay(300, ct).ConfigureAwait(false);
+        }
+        return "";
     }
 
     private static bool IsLetterUsed(char letter, int targetDisk)
@@ -236,19 +225,5 @@ Set-Disk -Number {disk.Number} -IsOffline $false
         {
             return true;
         }
-    }
-
-    private static async Task<string> RunPowerShellAsync(string script, Action<string> log,
-        CancellationToken ct)
-    {
-        var powershell = Path.Combine(Environment.SystemDirectory,
-            "WindowsPowerShell", "v1.0", "powershell.exe");
-        var result = await ProcessRunner.RunAsync(powershell,
-            new[] { "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", script },
-            log, ct).ConfigureAwait(false);
-        if (result.ExitCode != 0)
-            throw new InvalidOperationException(
-                "Operácia zlyhala (PowerShell exit " + result.ExitCode + "). Pozrite protokol.");
-        return result.Output;
     }
 }

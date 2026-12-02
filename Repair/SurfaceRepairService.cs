@@ -36,8 +36,6 @@ public static class SurfaceRepairService
         if (!safety.Allowed)
             throw new InvalidOperationException(safety.Reason);
 
-        PowerShellProbe.Require("oprava povrchu");
-
         var result = new SurfaceRepairResult();
         if (badSectors.Count == 0)
         {
@@ -160,29 +158,15 @@ public static class SurfaceRepairService
     {
         try
         {
-            var value = offline ? "$true" : "$false";
-            var script =
-                $"$ErrorActionPreference = 'Stop'; " +
-                $"Set-Disk -Number {diskNumber} -IsOffline {value} -ErrorAction Stop";
-            var powershell = Path.Combine(Environment.SystemDirectory,
-                "WindowsPowerShell", "v1.0", "powershell.exe");
-            var result = await ProcessRunner.RunAsync(powershell,
-                new[] { "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", script },
-                null, ct, 60000).ConfigureAwait(false);
-            if (result.ExitCode != 0)
-            {
-                log($"Disk sa nepodarilo {(offline ? "odpojiť" : "pripojiť")}; pokračujem online.");
-                return false;
-            }
+            await DiskPartRunner.SetOfflineAsync(diskNumber, offline, log, ct).ConfigureAwait(false);
             return true;
         }
         catch (Exception ex)
         {
-            log("Zmena offline stavu zlyhala: " + ex.Message);
+            log($"Disk sa nepodarilo {(offline ? "odpojiť" : "pripojiť")}: {ex.Message}");
             return false;
         }
     }
-
     private static string CreateBackupPath()
     {
         var dir = Path.Combine(AppPaths.Base, "surface-backup");

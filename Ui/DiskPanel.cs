@@ -401,8 +401,6 @@ public sealed class DiskPanel : UserControl
             blocked = $"Virtuálny disk / RAID / Storage Spaces ({d.BusType}): vymazanie je zablokované, aby sa nepoškodilo pole.";
         if (blocked.Length == 0 && d.IsReadOnly)
             blocked = "Disk je len na čítanie. Vymazanie je zablokované.";
-        if (blocked.Length == 0 && AppState.SafeMode)
-            blocked = "PowerShell je zablokovaný – obmedzený režim len na čítanie. Vymazanie disku nie je dostupné.";
 
         _blocked.Text = blocked;
         _blocked.Visible = blocked.Length > 0;
@@ -616,7 +614,6 @@ public sealed class DiskPanel : UserControl
                             !_selected.IsCurrentSystem &&
                             !_selected.IsVirtualOrRaid &&
                             !_selected.IsReadOnly &&
-                            !AppState.SafeMode &&
                             (appDisk < 0 || appDisk != _selected.Number);
         if (status is not null) SetStatus(status, Theme.Muted);
         if (!busy) UpdateMode();

@@ -74,8 +74,9 @@ public static class PrerequisiteChecker
         else if (!psOk)
         {
             psDetail = wmiOk
-                ? "PowerShell je zablokovaný alebo nedostupný. Enumerácia diskov pobeží cez WMI. " +
-                  "Čítanie a záchrana súborov fungujú; oprava zápisom a vymazanie disku nie sú dostupné."
+                ? "PowerShell je zablokovaný alebo nedostupný. Enumerácia diskov pobeží cez WMI; " +
+                  "oprava povrchu a vymazanie disku idú cez diskpart. Pokročilé operácie " +
+                  "(obnovenie ACL, Repair-Volume) nemusia byť dostupné."
                 : "PowerShell sa nepodarilo spustiť a WMI fallback nie je dostupný. " +
                   PowerShellProbe.Reason;
         }
@@ -139,6 +140,7 @@ public static class PrerequisiteChecker
             ("icacls.exe", "obnovenie ACL"),
             ("shutdown.exe", "reštart po oprave"),
             ("cmd.exe", "spúšťanie nástrojov"),
+            ("diskpart.exe", "vymazanie a partície"),
             ("bcdboot.exe", "obnova boot súborov"),
             ("bcdedit.exe", "úprava BCD"),
             ("bootsect.exe", "oprava MBR/VBR"),

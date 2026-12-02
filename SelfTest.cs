@@ -28,6 +28,7 @@ internal static class SelfTest
         TestUnsupportedDiagnosis();
         TestSystemFileDetection();
         TestWmiFallback();
+        TestDiskPartRunner();
         TestUpdates();
         TestBootParsing();
         TestImageCopy();
@@ -415,6 +416,24 @@ internal static class SelfTest
         catch (Exception ex)
         {
             Lines.Add("FAIL WMI fallback: " + ex);
+            _failed++;
+        }
+    }
+
+    private static void TestDiskPartRunner()
+    {
+        if (!Environment.IsPrivilegedProcess) return;
+        try
+        {
+            var result = DiskPartRunner.RunAsync("list disk", _ => { }, CancellationToken.None)
+                .GetAwaiter().GetResult();
+            Check(result.Success, "diskpart.exe beží");
+            Check(result.Output.Contains("Disk", StringComparison.OrdinalIgnoreCase),
+                "diskpart vypíše zoznam diskov");
+        }
+        catch (Exception ex)
+        {
+            Lines.Add("FAIL diskpart: " + ex);
             _failed++;
         }
     }
