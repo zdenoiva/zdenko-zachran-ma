@@ -22,6 +22,7 @@ internal static class SelfTest
         TestLznt1();
         TestFat32();
         TestSmartText();
+        TestBitLockerDetection();
         TestSystemFileDetection();
         TestUpdates();
         TestBootParsing();
@@ -250,6 +251,21 @@ internal static class SelfTest
         {
             try { if (path is not null && File.Exists(path)) File.Delete(path); } catch { }
         }
+    }
+
+    private static void TestBitLockerDetection()
+    {
+        var boot = new byte[512];
+        boot[3] = (byte)'-';
+        boot[4] = (byte)'F';
+        boot[5] = (byte)'V';
+        boot[6] = (byte)'E';
+        boot[7] = (byte)'-';
+        boot[8] = (byte)'F';
+        boot[9] = (byte)'S';
+        boot[10] = (byte)'-';
+        Check(DiskCatalog.DetectFileSystem(boot) == FileSystemKind.BitLocker,
+            "BitLocker signatúra sa rozpozná");
     }
 
     private static void TestSmartText()

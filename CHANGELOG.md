@@ -1,5 +1,17 @@
 # Zdenko, zachráň ma! — changelog
 
+## [2.40] - 2026-12-02
+
+- **BitLocker sa už nezobrazuje ako RAW**:
+  - zväzok sa rozpozná podľa GPT typu
+    `DE94BBA4-06D1-4D40-A16A-BFD50179D6AC` alebo podľa signatúry `-FVE-FS-`
+  - v zozname je `BitLocker`, karta hlási „BitLocker — šifrovaný zväzok“
+  - program už neponúka „Skúsiť NTFS“ ani „Skúsiť FAT32“ — na zašifrovanom
+    zväzku nemajú zmysel a mohli by poškodiť dáta
+  - dáta sú čitateľné len po odomknutí BitLockeru vo Windows (heslo alebo
+    recovery kľúč); program ich nevie dešifrovať
+- Self-test overuje rozpoznanie `-FVE-FS-` signatúry.
+
 ## [2.39] - 2026-11-22
 
 - **Sprievodca: farba karty podľa horšieho z NTFS a S.M.A.R.T.**

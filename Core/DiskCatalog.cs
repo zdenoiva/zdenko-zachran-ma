@@ -278,9 +278,12 @@ public static class DiskCatalog
     {
         try
         {
+            if (IsBitLockerPartition(partition)) return FileSystemKind.BitLocker;
+
             var boot = disk.ReadBytes(partition.Offset, 512);
             var fs = DetectFileSystem(boot);
-            if (fs is FileSystemKind.Ntfs or FileSystemKind.Fat32) return fs;
+            if (fs is FileSystemKind.Ntfs or FileSystemKind.Fat32 or FileSystemKind.BitLocker)
+                return fs;
 
             // Poškodený primárny boot sector? Skús záložný FAT32 boot (sektor 6).
             try
@@ -312,6 +315,13 @@ public static class DiskCatalog
     public static FileSystemKind DetectFileSystem(byte[] boot)
     {
         if (boot.Length < 512) return FileSystemKind.Unknown;
+
+        // BitLocker metadata: "-FVE-FS-" na offsete 3.
+        if (boot.Length >= 11 &&
+            boot[3] == (byte)'-' && boot[4] == (byte)'F' && boot[5] == (byte)'V' &&
+            boot[6] == (byte)'E' && boot[7] == (byte)'-' && boot[8] == (byte)'F' &&
+            boot[9] == (byte)'S' && boot[10] == (byte)'-')
+            return FileSystemKind.BitLocker;
 
         if (boot[3] == (byte)'N' && boot[4] == (byte)'T' && boot[5] == (byte)'F' &&
             boot[6] == (byte)'S')
@@ -441,6 +451,16 @@ public static class DiskCatalog
         }
 
         return result;
+    }
+
+    private static bool IsBitLockerPartition(DiskPartition partition)
+    {
+        const string guid = "DE94BBA4-06D1-4D40-A16A-BFD50179D6AC";
+        if (!string.IsNullOrWhiteSpace(partition.GptType) &&
+            partition.GptType.Contains(guid, StringComparison.OrdinalIgnoreCase))
+            return true;
+        return !string.IsNullOrWhiteSpace(partition.PartitionType) &&
+               partition.PartitionType.Contains("BitLocker", StringComparison.OrdinalIgnoreCase);
     }
 
     private static string NormalizeLetter(string value)

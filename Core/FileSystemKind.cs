@@ -6,7 +6,8 @@ public enum FileSystemKind
     Raw,
     Ntfs,
     Fat32,
-    ExFat
+    ExFat,
+    BitLocker
 }
 
 public static class FileSystemKindText
@@ -16,6 +17,7 @@ public static class FileSystemKindText
         FileSystemKind.Ntfs => "NTFS",
         FileSystemKind.Fat32 => "FAT32",
         FileSystemKind.ExFat => "exFAT",
+        FileSystemKind.BitLocker => "BitLocker",
         FileSystemKind.Raw => "RAW",
         _ => "neznámy"
     };

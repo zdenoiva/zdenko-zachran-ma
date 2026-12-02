@@ -106,7 +106,20 @@ public static class QuickDiagnosisService
             report.SmartAvailable = smart.Available;
         }
 
-        if (partition.IsWholeDisk &&
+        if (partition.FileSystem == FileSystemKind.BitLocker)
+        {
+            report.Severity = DiagnosisSeverity.Info;
+            report.Title = "BitLocker — šifrovaný zväzok";
+            report.Details =
+                "Windows tento zväzok odomyká pri štarte, preto v ňom vidí NTFS. " +
+                "Program čítaním surového disku vidí len zašifrované dáta — preto sa " +
+                "zväzok nesprávne zobrazil ako RAW.\n\n" +
+                "Neopravujte NTFS/FAT32: na zašifrovanom zväzku to nemá zmysel a mohlo by " +
+                "poškodiť dáta. Ak potrebujete záchranu, odomknite BitLocker vo Windows " +
+                "(heslom alebo recovery kľúčom) a pracujte s odomknutým zväzkom.";
+            report.Actions.Add(RecommendedAction.SurfaceScan);
+        }
+        else if (partition.IsWholeDisk &&
             partition.FileSystem is FileSystemKind.Raw or FileSystemKind.Unknown)
         {
             DiagnoseEmptyDisk(partition, report);
