@@ -1,22 +1,19 @@
 {
-  "version": "2.42",
-  "tag": "v2.42",
-  "publishedAt": "2026-12-02T07:47:31Z",
+  "version": "2.43",
+  "tag": "v2.43",
+  "publishedAt": "2026-12-02T07:57:41Z",
   "pageUrl": "https://zdenoiva.github.io/zdenko-zachran-ma/",
-  "portableUrl": "https://github.com/zdenoiva/zdenko-zachran-ma/releases/download/v2.42/ZachranaDisku.exe",
-  "installerUrl": "https://github.com/zdenoiva/zdenko-zachran-ma/releases/download/v2.42/ZachranaDisku-Setup-2.42.exe",
-  "sha256": "b88249527856f5efaadaa33c391fb49e1a6f243a0b98cadbadfdd3b2046f5cf9",
-  "installerSha256": "567fd5278bd629c16e35a570f5319a2fefa01ea0ef2f39ac41d048fb9d594116",
-  "size": 52423198,
-  "installerSize": 47381714,
+  "portableUrl": "https://github.com/zdenoiva/zdenko-zachran-ma/releases/download/v2.43/ZachranaDisku.exe",
+  "installerUrl": "https://github.com/zdenoiva/zdenko-zachran-ma/releases/download/v2.43/ZachranaDisku-Setup-2.43.exe",
+  "sha256": "327cc3fe1b0a238b40f97aee91bc9bab03808b460473ead6b91b750ef28e17c1",
+  "installerSha256": "be87d7ba889d195318a650936ed9161d10f38fbdb99ee3d075644cbc0f4e10e8",
+  "size": 52423385,
+  "installerSize": 47382460,
   "changelog": [
-    "**Nová akcia v Sprievodcovi: „Záchrana sektorov…“** pre HDD s nestabilnými",
-    "najprv spustí **plný sken povrchu celého disku** (len čítanie)",
-    "po skene ponúkne opravu vadných sektorov",
-    "oprava je drevitalize-style: viacnásobné čítanie, záloha čitateľných dát,",
-    "disk sa počas zápisu dočasne odpojí, potom sa vráti online",
-    "Akcia sa neponúka pre SSD/NVMe, BitLocker ani systémový disk; pri systémovom",
-    "Pred akciou program výslovne upozorní: najprv skopírovať dôležité súbory,",
-    "Overené: `--diagnosedisk 1` hlási akcie"
+    "**Oprava pretekov pri „Záchrane sektorov“**:",
+    "záložka Povrch sa načítavala asynchrónne; akcia mohla vyhodnotiť",
+    "`EnsureLoadedAsync` teraz zdieľa práve prebiehajúce načítanie",
+    "`StartRecoveryAsync` čaká až **8 s** a medzitým skúša znovu načítať",
+    "hláška sa zobrazí až po vypršaní tohto času"
   ]
 }
