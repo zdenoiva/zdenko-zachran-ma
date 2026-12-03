@@ -1,19 +1,20 @@
 {
-  "version": "2.49",
-  "tag": "v2.49",
-  "publishedAt": "2026-12-02T15:11:23Z",
+  "version": "2.50",
+  "tag": "v2.50",
+  "publishedAt": "2026-12-03T08:09:16Z",
   "pageUrl": "https://zdenoiva.github.io/zdenko-zachran-ma/",
-  "portableUrl": "https://github.com/zdenoiva/zdenko-zachran-ma/releases/download/v2.49/ZachranaDisku.exe",
-  "installerUrl": "https://github.com/zdenoiva/zdenko-zachran-ma/releases/download/v2.49/ZachranaDisku-Setup-2.49.exe",
-  "sha256": "c90dfbbad279e736e4644da332e060302b7c116370fa52d7d798071234f3d4a7",
-  "installerSha256": "7bc71df49d356eee1512ebe7e07d9c30f7286b9236c2e10e2ed56e491e5bce62",
-  "size": 52555692,
-  "installerSize": 47514448,
+  "portableUrl": "https://github.com/zdenoiva/zdenko-zachran-ma/releases/download/v2.50/ZachranaDisku.exe",
+  "installerUrl": "https://github.com/zdenoiva/zdenko-zachran-ma/releases/download/v2.50/ZachranaDisku-Setup-2.50.exe",
+  "sha256": "ec1d999c96512a1b8c4f729022537c4af65dae52c7c721f4dcb2729798346b28",
+  "installerSha256": "7fb8a5c5629cbcac63372a4dd629623c3dcfb336e8ea67c1aafb9d2edd69a359",
+  "size": 52562423,
+  "installerSize": 47521363,
   "changelog": [
-    "**Locale-safe diagnostika**: dirty bit sa číta priamo cez `FSCTL_IS_VOLUME_DIRTY` namiesto parsovania anglického výstupu `fsutil`; výsledok `chkdsk` sa vyhodnocuje podľa exit kódu, nie podľa textu „Errors found“; Windows RE sa rozpozná podľa exit kódu a viacjazyčných slov (slovensky, česky, nemecky, francúzsky, poľsky, maďarsky, taliansky, španielsky).",
-    "**Viacjazyčné rozpoznávanie** v `diskpart` a `DISM/SFC` (nemecké, francúzske, poľské, maďarské, české, talianske a španielske chybové texty).",
-    "**Nová testovacia matica** `test-matrix.ps1`: overí prostredie, jazyk, WMI, diskpart, PowerShell a administrátorské práva; spustí selftest, UI smoke, katalóg, diagnostiku, režim bez PowerShellu a boot analýzu; voliteľne `-IncludeVhd` otestuje celý zápisový sled na dočasnom VHDX; výsledok uloží do `dist\\test-matrix-<dátum>.md`.",
-    "`--diskparttest <n>` je testovací príkaz, ktorý formátuje **len virtuálny disk** (VHD/VHDX), inak ho odmietne.",
-    "Overené: matica 9/9 vrátane VHDX zápisu; `--selftest` aj `--diagnosedisk`."
+    "**Secure erase probe (len čítanie)**: ATA: Security feature set, enhanced erase, locked/frozen stav; NVMe: Identify Controller, `FNA` a `SANICAP` – Format NVM / crypto / block / overwrite; výstup do `ZdenkoZachranMa-erase-probe.json` a `.md`.",
+    "**`--erase-test`**: suchý test overí cieľový disk a sériové číslo; `--execute` vykoná štandardné vymazanie aplikácie (diskpart clean/format alebo zápis núl) až po presnej zhode `--serial` a `--confirm`; **ATA Secure Erase / NVMe Sanitize sa zatiaľ nevykonáva**, len deteguje.",
+    "**Oprava zaseknutia NVMe probe**: systémový disk sa neprobeuje a NVMe Identify už nepoužíva problematickú query-property cestu.",
+    "**Reálny test na USB disku**: ST1000LM014-1EJ164, SN `W3808ZLZ` – quick erase → GPT + MSR + nová NTFS partícia `D:` s labelom `ZDENKO TEST`.",
+    "Testovacia matica obsahuje aj `Secure erase probe`.",
+    "Overené: probe, dry-run, ostré vymazanie a následné overenie disku."
   ]
 }
