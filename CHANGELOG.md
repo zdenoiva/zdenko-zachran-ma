@@ -1,5 +1,18 @@
 # Zdenko, zachráň ma! — changelog
 
+## [2.52] - 2026-12-03
+
+- **Test povrchu už nezastaví vypnutie obrazovky**:
+  - počas behu testu appka drží systém zobudený a obrazovku zapnutú cez
+    `SetThreadExecutionState`;
+  - po skončení všetkých testov sa stav obnoví;
+  - pri viacerých súbežných testoch sa používa počítadlo;
+  - pri zatvorení programu sa power request uvoľní.
+- Týka sa to aj „Záchrany sektorov“ a automatickej opravy po skene.
+- Ak test pauzne aj tak, na notebooku skontrolujte akciu po zatvorení viečka
+  a „USB selective suspend“ v napájaní.
+- Overené: selftest (`PowerKeepAwake`), build a uismoke.
+
 ## [2.51] - 2026-12-03
 
 - **ATA Secure Erase – prvý reálny pokus**:

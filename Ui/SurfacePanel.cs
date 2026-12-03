@@ -30,6 +30,7 @@ public sealed class SurfacePanel : UserControl
     private bool _loading;
     private Task? _loadTask;
     private bool _autoRepairRunning;
+    private bool _powerHeld;
 
     public SurfacePanel()
     {
@@ -44,13 +45,22 @@ public sealed class SurfacePanel : UserControl
             _empty.Visible = _cards.Count == 0;
             _btnStopAll.Enabled = _jobs.Any(j => j.IsActive);
             await AutoRepairAsync();
+            if (_powerHeld && !_autoRepairRunning && _jobs.All(j => !j.IsActive))
+            {
+                PowerKeepAwake.Release();
+                _powerHeld = false;
+            }
         };
         _timer.Start();
     }
 
     protected override void Dispose(bool disposing)
     {
-        if (disposing) _timer.Dispose();
+        if (disposing)
+        {
+            if (_powerHeld) PowerKeepAwake.ReleaseAll();
+            _timer.Dispose();
+        }
         base.Dispose(disposing);
     }
 
@@ -568,6 +578,11 @@ public sealed class SurfacePanel : UserControl
         _jobsHost.Controls.Add(card);
         _empty.Visible = false;
         ResizeCards();
+        if (!_powerHeld)
+        {
+            PowerKeepAwake.Acquire();
+            _powerHeld = true;
+        }
         job.Start();
 
         // Prvý test otvoríme v detaile ako doteraz; druhý prepne na spoločný prehľad.

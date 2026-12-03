@@ -1,6 +1,6 @@
 # Zdenko, zachráň ma!
 
-**Verzia 2.51** · © 2026 **Zdenko Ivančík**
+**Verzia 2.52** · © 2026 **Zdenko Ivančík**
 
 Nekomerčné použitie je povolené. **Komerčné použitie je možné len s výslovným
 súhlasom autora.**
@@ -17,7 +17,7 @@ vytvorenie partície sú dostupné len s PowerShellom.
 - GitHub: <https://github.com/zdenoiva/zdenko-zachran-ma>
 - Releases: <https://github.com/zdenoiva/zdenko-zachran-ma/releases>
 - Stránka na stiahnutie: <https://zdenoiva.github.io/zdenko-zachran-ma/>
-- Aktuálna verzia: **2.51**
+- Aktuálna verzia: **2.52**
 
 ## Inštalácia alebo prenosné spustenie
 
@@ -25,7 +25,7 @@ vytvorenie partície sú dostupné len s PowerShellom.
   - **jeden súbor**, self-contained, nepotrebuje .NET ani inštaláciu
   - skopírujte ho na iný počítač a spustite
   - všetky potrebné natívne knižnice sa rozbalia dočasne automaticky
-- **Inštalátor:** `dist\ZachranaDisku-Setup-2.51.exe`
+- **Inštalátor:** `dist\ZachranaDisku-Setup-2.52.exe`
   - po spustení ponúkne dve možnosti:
     - **Nainštalovať do počítača** (Program Files, Štart, odinštalovanie cez
       Nastavenia → Aplikácie)
@@ -266,7 +266,7 @@ winget install JRSoftware.InnoSetup
 .\make-installer.ps1
 ```
 
-Výsledok: `dist\ZachranaDisku-Setup-2.51.exe`.
+Výsledok: `dist\ZachranaDisku-Setup-2.52.exe`.
 
 ## Vydanie novej verzie
 
@@ -289,12 +289,19 @@ Potom commitnite a pushnite `latest.json` a `CHANGELOG.md`:
 
 ```powershell
 git add latest.json CHANGELOG.md
-git commit -m "Release v2.51"
+git commit -m "Release v2.52"
 git push
 ```
 
 GitHub Pages publikuje obsah priečinka `docs/`. Stránka číta `latest.json`
 priamo z vetvy `main`, takže nová verzia sa na nej zobrazí hneď po pushi.
+
+## Spánok počas testu povrchu
+
+Počas behu testu povrchu appka drží systém zobudený a obrazovku zapnutú
+(`SetThreadExecutionState`). Po skončení testu sa stav obnoví. Ak test aj tak
+pauzne, skontrolujte na notebooku akciu po zatvorení viečka a v napájaní
+„USB selective suspend“.
 
 ## Test bez disku
 

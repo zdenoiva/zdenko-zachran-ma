@@ -31,6 +31,7 @@ internal static class SelfTest
         TestDiskPartRunner();
         TestVolumeDirty();
         TestLocaleSafeParsing();
+        TestPowerKeepAwake();
         TestUpdates();
         TestBootParsing();
         TestImageCopy();
@@ -473,6 +474,21 @@ internal static class SelfTest
                 "720524000000000E000000000000000000000000000000000000000000000000")
             .Contains("INVALID FIELD", StringComparison.OrdinalIgnoreCase),
             "ATA Security sense 72/05/24 sa rozpozná");
+    }
+
+    private static void TestPowerKeepAwake()
+    {
+        try
+        {
+            NtfsRescue.Util.PowerKeepAwake.Acquire();
+            NtfsRescue.Util.PowerKeepAwake.Release();
+            Check(true, "PowerKeepAwake sa dá získať a uvoľniť");
+        }
+        catch (Exception ex)
+        {
+            Lines.Add("FAIL PowerKeepAwake: " + ex);
+            _failed++;
+        }
     }
 
     private static void TestSmartText()
