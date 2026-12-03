@@ -100,6 +100,11 @@ try {
     $boot = Read-Log "bootcheck"
     Add-Result "Boot analýza $Letter" ($code -eq 0 -and $boot.Contains("Disk=")) "exit=$code"
 
+    $probeJson = Join-Path $env:TEMP "ZdenkoZachranMa-erase-probe.json"
+    Remove-Item $probeJson -ErrorAction SilentlyContinue
+    $code = Invoke-App "erase-probe" @("--erase-probe", "$Disk")
+    Add-Result "Secure erase probe" ($code -eq 0 -and (Test-Path $probeJson)) "exit=$code"
+
     # --- voliteľný VHDX test diskpartu ---
     $vhdDetail = "preskočené (bez -IncludeVhd)"
     if ($IncludeVhd) {

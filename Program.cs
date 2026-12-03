@@ -1,5 +1,6 @@
 using System.Security.Principal;
 using System.Text;
+using System.Text.Json;
 using NtfsRescue.Core;
 using NtfsRescue.Repair;
 using NtfsRescue.Ui;
@@ -235,6 +236,222 @@ internal static class Program
             catch (Exception ex)
             {
                 File.WriteAllText(log, "DISKPARTTEST FAIL: " + ex);
+                return 1;
+            }
+        }
+
+        if (args.Any(a => a.Equals("--erase-probe", StringComparison.OrdinalIgnoreCase)))
+        {
+            var jsonPath = Path.Combine(Path.GetTempPath(),
+                "ZdenkoZachranMa-erase-probe.json");
+            var mdPath = Path.Combine(Path.GetTempPath(),
+                "ZdenkoZachranMa-erase-probe.md");
+            try
+            {
+                var value = args.SkipWhile(a => !a.Equals("--erase-probe",
+                        StringComparison.OrdinalIgnoreCase)).Skip(1).FirstOrDefault();
+                int? only = int.TryParse(value, out int n) ? n : null;
+
+                var disks = DiskInfoCatalog.LoadAsync(CancellationToken.None)
+                    .GetAwaiter().GetResult();
+                if (only.HasValue) disks = disks.Where(d => d.Number == only.Value).ToList();
+
+                var capabilities = new List<SecureEraseCapabilities>();
+                var md = new StringBuilder();
+                md.AppendLine("# Secure erase probe – Zdenko, zachráň ma!");
+                md.AppendLine();
+                md.AppendLine($"Dátum: {DateTime.Now:yyyy-MM-dd HH:mm}");
+                md.AppendLine($"Počet diskov: {disks.Count}");
+                md.AppendLine();
+
+                foreach (var disk in disks)
+                {
+                    var cap = SecureEraseProbe.Query(disk, CancellationToken.None);
+                    capabilities.Add(cap);
+                    md.Append(cap.ToMarkdown());
+                }
+
+                File.WriteAllText(jsonPath,
+                    JsonSerializer.Serialize(capabilities, new JsonSerializerOptions
+                    {
+                        WriteIndented = true,
+                        IncludeFields = true
+                    }), Encoding.UTF8);
+                File.WriteAllText(mdPath, md.ToString(), Encoding.UTF8);
+                return 0;
+            }
+            catch (Exception ex)
+            {
+                File.WriteAllText(mdPath, "ERASE PROBE FAIL: " + ex, Encoding.UTF8);
+                File.WriteAllText(jsonPath,
+                    JsonSerializer.Serialize(new { error = ex.Message },
+                        new JsonSerializerOptions { WriteIndented = true }),
+                    Encoding.UTF8);
+                return 1;
+            }
+        }
+
+        if (args.Any(a => a.Equals("--erase-test", StringComparison.OrdinalIgnoreCase)))
+        {
+            var mdPath = Path.Combine(Path.GetTempPath(),
+                "ZdenkoZachranMa-erase-test.md");
+            var jsonPath = Path.Combine(Path.GetTempPath(),
+                "ZdenkoZachranMa-erase-test.json");
+            try
+            {
+                var rest = args.SkipWhile(a => !a.Equals("--erase-test",
+                    StringComparison.OrdinalIgnoreCase)).Skip(1).ToList();
+                if (rest.Count < 1 || !int.TryParse(rest[0], out int diskNumber))
+                {
+                    File.WriteAllText(mdPath,
+                        "Použitie: --erase-test <disk> --serial <SN> --confirm <SN> " +
+                        "[--execute] [--full] [--no-partition]",
+                        Encoding.UTF8);
+                    return 3;
+                }
+
+                bool execute = rest.Any(x => x.Equals("--execute",
+                    StringComparison.OrdinalIgnoreCase));
+                bool full = rest.Any(x => x.Equals("--full",
+                    StringComparison.OrdinalIgnoreCase));
+                bool noPartition = rest.Any(x => x.Equals("--no-partition",
+                    StringComparison.OrdinalIgnoreCase));
+
+                string? serial = null;
+                string? confirm = null;
+                for (int i = 1; i < rest.Count; i++)
+                {
+                    if (rest[i].Equals("--serial", StringComparison.OrdinalIgnoreCase) &&
+                        i + 1 < rest.Count)
+                        serial = rest[++i];
+                    else if (rest[i].Equals("--confirm", StringComparison.OrdinalIgnoreCase) &&
+                             i + 1 < rest.Count)
+                        confirm = rest[++i];
+                }
+
+                if (string.IsNullOrWhiteSpace(serial) ||
+                    string.IsNullOrWhiteSpace(confirm))
+                {
+                    File.WriteAllText(mdPath,
+                        "Použitie: --erase-test <disk> --serial <SN> --confirm <SN> " +
+                        "[--execute] [--full] [--no-partition]",
+                        Encoding.UTF8);
+                    return 3;
+                }
+
+                var disks = DiskInfoCatalog.LoadAsync(CancellationToken.None)
+                    .GetAwaiter().GetResult();
+                var disk = disks.FirstOrDefault(d => d.Number == diskNumber);
+                if (disk is null)
+                {
+                    File.WriteAllText(mdPath, "Disk sa nenašiel.", Encoding.UTF8);
+                    return 4;
+                }
+
+                var cap = SecureEraseProbe.Query(disk, CancellationToken.None);
+                var md = new StringBuilder();
+                md.AppendLine(execute ? "# Secure erase test – EXECUTE" : "# Secure erase test – DRY RUN");
+                md.AppendLine();
+                if (execute)
+                {
+                    md.AppendLine("**Deštruktívne vykonanie je povolené.** Disk bude vymazaný.");
+                    md.AppendLine();
+                    md.AppendLine("Toto je štandardné vymazanie aplikácie (diskpart clean/format " +
+                                  "alebo zápis núl), **nie ATA Secure Erase**.");
+                    md.AppendLine("ATA Secure Erase sa zatiaľ len deteguje cez `--erase-probe`.");
+                }
+                else
+                {
+                    md.AppendLine("**Ostré vykonanie nie je v tomto builde povolené.**");
+                    md.AppendLine("Tento beh len overí cieľový disk a pripraví plán.");
+                }
+                md.AppendLine();
+                md.Append(cap.ToMarkdown());
+
+                int exit = 0;
+                if (!cap.CanAttempt)
+                {
+                    md.AppendLine("## Výsledok: ZABLOKOVANÉ");
+                    md.AppendLine(cap.Reason);
+                    exit = 5;
+                }
+                else if (!string.Equals(cap.Serial.Trim(), serial.Trim(),
+                             StringComparison.OrdinalIgnoreCase))
+                {
+                    md.AppendLine("## Výsledok: NESPRÁVNE SÉRIOVÉ ČÍSLO");
+                    md.AppendLine($"Disk hlási `{cap.Serial}`, zadané `{serial}`.");
+                    exit = 6;
+                }
+                else if (!string.Equals(confirm.Trim(), cap.Serial.Trim(),
+                             StringComparison.OrdinalIgnoreCase))
+                {
+                    md.AppendLine("## Výsledok: POTVRDENIE NESEDÍ");
+                    md.AppendLine("Parameter --confirm musí presne zodpovedať sériovému číslu.");
+                    exit = 7;
+                }
+                else if (!execute)
+                {
+                    md.AppendLine("## Výsledok: PLÁN JE PLATNÝ");
+                    md.AppendLine("Cieľ je overený. Pre deštruktívne vykonanie pridajte `--execute`.");
+                }
+                else
+                {
+                    var eraseLogPath = Path.Combine(Path.GetTempPath(),
+                        "ZdenkoZachranMa-erase-test.log");
+                    File.WriteAllText(eraseLogPath,
+                        "ERASE TEST START " + DateTime.Now + Environment.NewLine);
+                    void LogLine(string line)
+                    {
+                        try
+                        {
+                            File.AppendAllText(eraseLogPath, line + Environment.NewLine);
+                        }
+                        catch { }
+                    }
+
+                    var options = new EraseOptions
+                    {
+                        FullWipe = full,
+                        CreatePartition = !noPartition,
+                        FileSystem = "NTFS",
+                        PartitionStyle = "GPT",
+                        Letter = null,
+                        Label = "ZDENKO TEST"
+                    };
+
+                    try
+                    {
+                        var result = DiskEraser.EraseAsync(disk, options, null,
+                            LogLine, CancellationToken.None).GetAwaiter().GetResult();
+                        md.AppendLine("## Výsledok: DOKONČENÉ");
+                        md.AppendLine(result.Summary);
+                        md.AppendLine($"Písmeno: " +
+                            (string.IsNullOrWhiteSpace(result.DriveLetter)
+                                ? "(bez písmena)"
+                                : result.DriveLetter + ":"));
+                    }
+                    catch (Exception ex)
+                    {
+                        LogLine("FAIL: " + ex);
+                        md.AppendLine("## Výsledok: ZLYHALO");
+                        md.AppendLine(ex.Message);
+                        exit = 8;
+                    }
+                }
+
+                File.WriteAllText(mdPath, md.ToString(), Encoding.UTF8);
+                File.WriteAllText(jsonPath,
+                    JsonSerializer.Serialize(new { result = exit, capabilities = cap },
+                        new JsonSerializerOptions
+                        {
+                            WriteIndented = true,
+                            IncludeFields = true
+                        }), Encoding.UTF8);
+                return exit;
+            }
+            catch (Exception ex)
+            {
+                File.WriteAllText(mdPath, "ERASE TEST FAIL: " + ex, Encoding.UTF8);
                 return 1;
             }
         }

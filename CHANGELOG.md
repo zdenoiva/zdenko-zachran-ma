@@ -1,5 +1,24 @@
 # Zdenko, zachráň ma! — changelog
 
+## [2.50] - 2026-12-03
+
+- **Secure erase probe (len čítanie)**:
+  - ATA: Security feature set, enhanced erase, locked/frozen stav;
+  - NVMe: Identify Controller, `FNA` a `SANICAP` – Format NVM / crypto / block /
+    overwrite;
+  - výstup do `ZdenkoZachranMa-erase-probe.json` a `.md`.
+- **`--erase-test`**:
+  - suchý test overí cieľový disk a sériové číslo;
+  - `--execute` vykoná štandardné vymazanie aplikácie (diskpart clean/format
+    alebo zápis núl) až po presnej zhode `--serial` a `--confirm`;
+  - **ATA Secure Erase / NVMe Sanitize sa zatiaľ nevykonáva**, len deteguje.
+- **Oprava zaseknutia NVMe probe**: systémový disk sa neprobeuje a NVMe
+  Identify už nepoužíva problematickú query-property cestu.
+- **Reálny test na USB disku**: ST1000LM014-1EJ164, SN `W3808ZLZ` –
+  quick erase → GPT + MSR + nová NTFS partícia `D:` s labelom `ZDENKO TEST`.
+- Testovacia matica obsahuje aj `Secure erase probe`.
+- Overené: probe, dry-run, ostré vymazanie a následné overenie disku.
+
 ## [2.49] - 2026-12-02
 
 - **Locale-safe diagnostika**:

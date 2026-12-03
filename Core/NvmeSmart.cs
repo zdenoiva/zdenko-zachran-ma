@@ -32,6 +32,22 @@ public sealed class NvmeSmartLog
     public ulong WrittenBytes => DataUnitsWritten * 512_000UL;
 }
 
+public sealed class NvmeIdentify
+{
+    public bool Available;
+    public string Serial = "";
+    public string Model = "";
+    public string Firmware = "";
+    public uint FormatNvmAttributes;
+    public uint SanitizeCapabilities;
+
+    public bool FormatNvmSupported => (FormatNvmAttributes & 0x02) != 0;
+    public bool CryptoEraseSupported =>
+        (FormatNvmAttributes & 0x01) != 0 || (SanitizeCapabilities & 0x01) != 0;
+    public bool BlockEraseSupported => (SanitizeCapabilities & 0x02) != 0;
+    public bool OverwriteSupported => (SanitizeCapabilities & 0x04) != 0;
+}
+
 public static class NvmeSmart
 {
     public static string LastError = "";
@@ -188,6 +204,136 @@ public static class NvmeSmart
             if (buffer != IntPtr.Zero) Marshal.FreeHGlobal(buffer);
             try { handle?.Dispose(); } catch { }
         }
+    }
+
+    /// <summary>NVMe Identify Controller (read-only) – sanitize/format schopnosti.</summary>
+    public static NvmeIdentify? QueryIdentify(int diskNumber)
+    {
+        SafeFileHandle? handle = null;
+        IntPtr buffer = IntPtr.Zero;
+        try
+        {
+            handle = CreateFileW($@"\\.\PhysicalDrive{diskNumber}", GenericRead | GenericWrite,
+                FileShareRead | FileShareWrite, IntPtr.Zero, OpenExisting, 0, IntPtr.Zero);
+            if (handle.IsInvalid)
+            {
+                LastError = "CreateFile " + Marshal.GetLastWin32Error();
+                return null;
+            }
+
+            var data = QueryIdentifyCommand(handle);
+            if (data is null) return null;
+            return ParseIdentify(data);
+        }
+        catch (Exception ex)
+        {
+            LastError = "Identify výnimka: " + ex.Message;
+            return null;
+        }
+        finally
+        {
+            try { handle?.Dispose(); } catch { }
+        }
+    }
+
+    private static byte[]? QueryIdentifyCommand(SafeFileHandle handle)
+    {
+        const int dataSize = 4096;
+        const int headerSize = 80;
+        const int commandSize = 64;
+        int structSize = headerSize + commandSize;
+        int bufferSize = structSize + dataSize;
+        IntPtr buffer = Marshal.AllocHGlobal(bufferSize);
+        try
+        {
+            for (int i = 0; i < bufferSize; i++) Marshal.WriteByte(buffer, i, 0);
+
+            var command = new ProtocolCommand
+            {
+                Version = 1,
+                Length = (uint)structSize,
+                ProtocolType = ProtocolNvme,
+                CommandLength = commandSize,
+                DataFromDeviceTransferLength = dataSize,
+                TimeOutValue = 15,
+                DataFromDeviceBufferOffset = (uint)structSize,
+                CommandSpecific = 1, // admin command
+                Command = new byte[commandSize]
+            };
+            command.Command[0] = 0x06;  // Identify
+            command.Command[4] = 0xFF;  // NSID = all (niektoré drivery vyžadujú)
+            command.Command[5] = 0xFF;
+            command.Command[6] = 0xFF;
+            command.Command[7] = 0xFF;
+            command.Command[40] = 0x01; // CNS = Identify Controller
+
+            Marshal.StructureToPtr(command, buffer, false);
+            if (!DeviceIoControl(handle, IoctlStorageProtocolCommand, buffer, bufferSize,
+                    buffer, bufferSize, out int returned, IntPtr.Zero))
+            {
+                LastError = "Identify command " + Marshal.GetLastWin32Error() + "/" + returned;
+                return null;
+            }
+
+            int status = Marshal.ReadInt32(buffer, 16); // ProtocolCommand.ReturnStatus
+            if (status != 0)
+            {
+                LastError = "Identify command status " + status;
+                return null;
+            }
+
+            var data = new byte[dataSize];
+            Marshal.Copy(buffer + structSize, data, 0, dataSize);
+            return data;
+        }
+        catch (Exception ex)
+        {
+            LastError = "Identify command výnimka: " + ex.Message;
+            return null;
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(buffer);
+        }
+    }
+
+    private static byte[]? ExtractPayload(byte[] raw, int expectedLength)
+    {
+        if (raw.Length < 48 + expectedLength) return null;
+        int version = BitConverter.ToInt32(raw, 0);
+        int size = BitConverter.ToInt32(raw, 4);
+        int protocolDataOffset = BitConverter.ToInt32(raw, 8 + 16);
+        if (version < 8 || size < 8) return null;
+        if (protocolDataOffset < 8) return null;
+        int payload = 8 + protocolDataOffset;
+        if (payload + expectedLength > raw.Length) return null;
+
+        var data = new byte[expectedLength];
+        Array.Copy(raw, payload, data, 0, expectedLength);
+        return data;
+    }
+
+    private static NvmeIdentify? ParseIdentify(byte[] data)
+    {
+        if (data.Length < 336) return null;
+        string Ascii(int offset, int length) => new string(data
+            .Skip(offset).Take(length)
+            .Select(b => (char)b)
+            .Where(c => c is >= (char)0x20 and < (char)0x7F)
+            .ToArray()).Trim();
+
+        var model = Ascii(24, 40);
+        if (model.Length == 0) return null;
+
+        return new NvmeIdentify
+        {
+            Available = true,
+            Serial = Ascii(4, 20),
+            Model = model,
+            Firmware = Ascii(64, 8),
+            FormatNvmAttributes = data[260],
+            SanitizeCapabilities = BitConverter.ToUInt32(data, 328)
+        };
     }
 
     /// <summary>Záložná cesta cez NVMe pass-through (IOCTL_STORAGE_PROTOCOL_COMMAND).</summary>

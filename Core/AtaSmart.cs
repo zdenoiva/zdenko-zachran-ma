@@ -12,6 +12,10 @@ public sealed record AtaIdentifyInfo(
     bool SecurityLocked,
     bool SecurityFrozen)
 {
+    public string Firmware { get; init; } = "";
+    public bool EnhancedEraseSupported { get; init; }
+    public bool EnhancedEraseEnabled { get; init; }
+
     public string SecurityText
     {
         get
@@ -287,6 +291,7 @@ public static class AtaSmart
         var (serial, model) = ParseIdentify(page);
 
         bool supported = false, enabled = false, locked = false, frozen = false;
+        bool enhancedSupported = false, enhancedEnabled = false;
         if (page.Length >= 258)
         {
             int word = page[256] | (page[257] << 8);
@@ -294,9 +299,17 @@ public static class AtaSmart
             enabled = (word & 0x0002) != 0;
             locked = (word & 0x0004) != 0;
             frozen = (word & 0x0008) != 0;
+            enhancedSupported = (word & 0x0020) != 0;
+            enhancedEnabled = (word & 0x0040) != 0;
         }
 
-        return new AtaIdentifyInfo(serial, model, supported, enabled, locked, frozen);
+        var firmware = page.Length >= 54 ? AtaString(page, 46, 4) : "";
+        return new AtaIdentifyInfo(serial, model, supported, enabled, locked, frozen)
+        {
+            Firmware = firmware,
+            EnhancedEraseSupported = enhancedSupported,
+            EnhancedEraseEnabled = enhancedEnabled
+        };
     }
 
     public static (string Serial, string Model)? ReadIdentify(int diskNumber, int budgetMs = 6000,

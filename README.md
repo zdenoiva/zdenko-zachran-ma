@@ -1,6 +1,6 @@
 # Zdenko, zachráň ma!
 
-**Verzia 2.49** · © 2026 **Zdenko Ivančík**
+**Verzia 2.50** · © 2026 **Zdenko Ivančík**
 
 Nekomerčné použitie je povolené. **Komerčné použitie je možné len s výslovným
 súhlasom autora.**
@@ -17,7 +17,7 @@ vytvorenie partície sú dostupné len s PowerShellom.
 - GitHub: <https://github.com/zdenoiva/zdenko-zachran-ma>
 - Releases: <https://github.com/zdenoiva/zdenko-zachran-ma/releases>
 - Stránka na stiahnutie: <https://zdenoiva.github.io/zdenko-zachran-ma/>
-- Aktuálna verzia: **2.49**
+- Aktuálna verzia: **2.50**
 
 ## Inštalácia alebo prenosné spustenie
 
@@ -25,7 +25,7 @@ vytvorenie partície sú dostupné len s PowerShellom.
   - **jeden súbor**, self-contained, nepotrebuje .NET ani inštaláciu
   - skopírujte ho na iný počítač a spustite
   - všetky potrebné natívne knižnice sa rozbalia dočasne automaticky
-- **Inštalátor:** `dist\ZachranaDisku-Setup-2.49.exe`
+- **Inštalátor:** `dist\ZachranaDisku-Setup-2.50.exe`
   - po spustení ponúkne dve možnosti:
     - **Nainštalovať do počítača** (Program Files, Štart, odinštalovanie cez
       Nastavenia → Aplikácie)
@@ -266,7 +266,7 @@ winget install JRSoftware.InnoSetup
 .\make-installer.ps1
 ```
 
-Výsledok: `dist\ZachranaDisku-Setup-2.49.exe`.
+Výsledok: `dist\ZachranaDisku-Setup-2.50.exe`.
 
 ## Vydanie novej verzie
 
@@ -289,7 +289,7 @@ Potom commitnite a pushnite `latest.json` a `CHANGELOG.md`:
 
 ```powershell
 git add latest.json CHANGELOG.md
-git commit -m "Release v2.49"
+git commit -m "Release v2.50"
 git push
 ```
 
@@ -317,6 +317,24 @@ Výsledok sa uloží do `dist\test-matrix-<dátum>.md`. Matica overí prostredie
 selftest, UI smoke, katalóg, diagnostiku, režim bez PowerShellu, boot analýzu
 a voliteľne celý zápisový sled `clean → GPT → partícia → formát` na dočasnom
 VHDX, ktorý sa na konci odpojí a zmaže.
+
+## Secure erase – detekcia a test
+
+```powershell
+# len čítanie: zistí ATA Security / NVMe Sanitize / Format NVM
+.\dist\ZachranaDisku.exe --erase-probe
+
+# suchý test konkrétneho disku (overí sériové číslo, nič nemaže)
+.\dist\ZachranaDisku.exe --erase-test 1 --serial W3808ZLZ --confirm W3808ZLZ
+
+# štandardné vymazanie disku (diskpart clean/format; NIE ATA Secure Erase)
+.\dist\ZachranaDisku.exe --erase-test 1 --serial W3808ZLZ --confirm W3808ZLZ --execute
+```
+
+`--erase-probe` zapíše `ZdenkoZachranMa-erase-probe.json` a `.md` do `%TEMP%`.
+`--erase-test` bez `--execute` je vždy len plán. Ostré ATA Secure Erase /
+NVMe Sanitize zatiaľ nie je implementované; probe slúži na prípravu testovacieho
+hardvéru.
 
 Testuje NTFS boot sector, runlist, MFT záznam s fixupom, LZNT1 a syntetický
 FAT32 obraz. Nepotrebuje administrátora a nepristupuje k fyzickému disku.
