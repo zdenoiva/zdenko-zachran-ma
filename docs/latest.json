@@ -1,18 +1,18 @@
 {
-  "version": "2.51",
-  "tag": "v2.51",
-  "publishedAt": "2026-12-03T08:47:01Z",
+  "version": "2.52",
+  "tag": "v2.52",
+  "publishedAt": "2026-12-03T09:09:47Z",
   "pageUrl": "https://zdenoiva.github.io/zdenko-zachran-ma/",
-  "portableUrl": "https://github.com/zdenoiva/zdenko-zachran-ma/releases/download/v2.51/ZachranaDisku.exe",
-  "installerUrl": "https://github.com/zdenoiva/zdenko-zachran-ma/releases/download/v2.51/ZachranaDisku-Setup-2.51.exe",
-  "sha256": "5e0425bf264e335a63fcd549c1eb35e99436c47d9facd22e660c51af7d482abf",
-  "installerSha256": "2cbce81a949629d00a2c9e4b5bb67b21a36a8bd34e7e0df6b51604cbed1c4bc5",
-  "size": 52565869,
-  "installerSize": 47524229,
+  "portableUrl": "https://github.com/zdenoiva/zdenko-zachran-ma/releases/download/v2.52/ZachranaDisku.exe",
+  "installerUrl": "https://github.com/zdenoiva/zdenko-zachran-ma/releases/download/v2.52/ZachranaDisku-Setup-2.52.exe",
+  "sha256": "7c9ce36e2936b2f6471046084b86c6e5482f187b44de8a42dd5ed39224042e5b",
+  "installerSha256": "2c7c2bc114bbcb931bf000ee1adb324cf4137a0782b9c8bdc36bbfdeb6e94d97",
+  "size": 52566218,
+  "installerSize": 47523922,
   "changelog": [
-    "**ATA Secure Erase – prvý reálny pokus**: nový CLI `--ata-secure-erase <disk> --serial <SN> --confirm <SN> [--enhanced]`; `SECURITY ERASE PREPARE` + `SECURITY ERASE UNIT` cez ATA PASS-THROUGH (SAT12, SAT16-PIO, SAT16-DMA, enhanced aj normal fallback); guard: presná zhoda sériového čísla, systémový/RAID/BitLocker disk sa odmietne; preklady sense kódov (napr. `72/05/24` = INVALID FIELD IN CDB).",
-    "**Reálny USB test**: ASMedia ASM1153 odmietol ATA Security príkaz (`ILLEGAL REQUEST / INVALID FIELD IN CDB`). Disk zostal nedotknutý a čitateľný. Secure erase teda potrebuje **priame SATA**, nie tento USB mostík.",
-    "Štandardné vymazanie cez USB funguje: disk 1 ST1000LM014-1EJ164 (SN `W3808ZLZ`) → GPT + NTFS `D:` `ZDENKO TEST`.",
-    "Overené: selftest, test matrix 10/10, reálne quick erase, bezpečné zlyhanie ATA Secure Erase bez poškodenia disku."
+    "**Test povrchu už nezastaví vypnutie obrazovky**: počas behu testu appka drží systém zobudený a obrazovku zapnutú cez `SetThreadExecutionState`; po skončení všetkých testov sa stav obnoví; pri viacerých súbežných testoch sa používa počítadlo; pri zatvorení programu sa power request uvoľní.",
+    "Týka sa to aj „Záchrany sektorov“ a automatickej opravy po skene.",
+    "Ak test pauzne aj tak, na notebooku skontrolujte akciu po zatvorení viečka a „USB selective suspend“ v napájaní.",
+    "Overené: selftest (`PowerKeepAwake`), build a uismoke."
   ]
 }
