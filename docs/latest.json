@@ -1,19 +1,17 @@
 {
-  "version": "2.53",
-  "tag": "v2.53",
-  "publishedAt": "2026-12-03T09:36:28Z",
+  "version": "2.54",
+  "tag": "v2.54",
+  "publishedAt": "2026-12-03T09:41:05Z",
   "pageUrl": "https://zdenoiva.github.io/zdenko-zachran-ma/",
-  "portableUrl": "https://github.com/zdenoiva/zdenko-zachran-ma/releases/download/v2.53/ZachranaDisku.exe",
-  "installerUrl": "https://github.com/zdenoiva/zdenko-zachran-ma/releases/download/v2.53/ZachranaDisku-Setup-2.53.exe",
-  "sha256": "3f1e7fd30e86b555d079eb2de689f88936426647159a30c8afd46368f68f4857",
-  "installerSha256": "faac6c6bedc10e3dd27d764c0fd44efeaf16f1127f8cda4b1c21b533a3f4e68a",
-  "size": 52567128,
-  "installerSize": 47523741,
+  "portableUrl": "https://github.com/zdenoiva/zdenko-zachran-ma/releases/download/v2.54/ZachranaDisku.exe",
+  "installerUrl": "https://github.com/zdenoiva/zdenko-zachran-ma/releases/download/v2.54/ZachranaDisku-Setup-2.54.exe",
+  "sha256": "8de59baffa7d84488652f5fc555b75ccab41df7c5ab13f1d61b064d3e29e6aa8",
+  "installerSha256": "7ef68b041f992cea95f05708d8b99db2d1972b69cb18f1a5647481662eedf3ac",
+  "size": 52567369,
+  "installerSize": 47524233,
   "changelog": [
-    "**Akcia „Plná kontrola povrchu“ zo Sprievodcu už nielen prepne záložku**: počká až 8 s, kým sa cieľový disk objaví v zozname; vyberie správny disk v záložke Povrch; nastaví celý rozsah a **automaticky spustí test**; to isté platí pre „Záchranu sektorov“.",
-    "**Výber disku v záložke Disk** je tiež odolný voči pretekom: `SelectDiskNumberAsync` čaká a v prípade potreby znovu načíta zoznam; akcia „Vytvoriť partíciu“ už vyberie správny disk.",
-    "Opravené preteky pri asynchrónnom načítaní zoznamu diskov.",
-    "Overené cez `--uishot --wizarddisk 1 --wizardaction SurfaceScan`: Povrch mal vybraný disk 1 a test sa spustil.",
-    "Build, selftest a uismoke prešli."
+    "**Audit všetkých akcií Sprievodcu**: `Skopírovať súbory`, `Hĺbková záchrana`, `Skúsiť NTFS/FAT32` otvoria zdroj a načítajú zoznam súborov; kopírovanie si vyžaduje cieľ, preto sa nespúšťa naslepo. `Opraviť`, `Obnoviť boot sector`, `Obnoviť FAT1 z FAT2`, `Priradiť písmeno` sa spúšťajú priamo s potvrdením. `Plná kontrola povrchu` a `Záchrana sektorov` vyberú disk a spustia akciu. **`Vytvoriť partíciu`** už nielen prepne záložku: vyberie správny disk, nastaví rýchle vyčistenie + vytvorenie jednej partície a otvorí štandardné potvrdenie; po potvrdení operáciu hneď spustí.",
+    "Opravené je aj čakanie na načítanie zoznamu diskov v záložke Disk.",
+    "Build, selftest, uismoke a kontrola `SurfaceScan` cez `--uishot` prešli."
   ]
 }
