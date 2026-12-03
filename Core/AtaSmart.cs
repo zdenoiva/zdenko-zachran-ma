@@ -4,6 +4,8 @@ using Microsoft.Win32.SafeHandles;
 
 namespace NtfsRescue.Core;
 
+public sealed record AtaSecurityEraseResult(bool Success, string Summary, string Detail);
+
 public sealed record AtaIdentifyInfo(
     string Serial,
     string Model,
@@ -275,6 +277,264 @@ public static class AtaSmart
     private static extern bool DeviceIoControlPtr(SafeFileHandle device, uint ioControlCode,
         IntPtr inBuffer, int inBufferSize, IntPtr outBuffer, int outBufferSize,
         out int bytesReturned, IntPtr overlapped);
+
+    /// <summary>
+    /// ATA SECURITY ERASE PREPARE + SECURITY ERASE UNIT. Deštruktívne.
+    /// Volajte len po overení sériového čísla a po explicitnom potvrdení.
+    /// </summary>
+    public static AtaSecurityEraseResult TrySecurityErase(int diskNumber, string expectedSerial,
+        bool enhanced, Action<string> log)
+    {
+        lock (Gate(diskNumber))
+        {
+            if (!EnterScsi(20000))
+                return new AtaSecurityEraseResult(false,
+                    "SCSI je zaneprázdnené alebo vypnuté", LastError);
+
+            try
+            {
+                var ident = ReadIdentifyInfo(diskNumber, 6000);
+                if (ident is null)
+                    return new AtaSecurityEraseResult(false, "ATA IDENTIFY zlyhal", LastError);
+
+                if (!string.Equals(ident.Serial.Trim(), expectedSerial.Trim(),
+                        StringComparison.OrdinalIgnoreCase))
+                    return new AtaSecurityEraseResult(false, "Sériové číslo nesedí",
+                        $"{ident.Serial} != {expectedSerial}");
+
+                if (!ident.SecuritySupported)
+                    return new AtaSecurityEraseResult(false,
+                        "Disk nepodporuje ATA Security", "");
+                if (ident.SecurityLocked)
+                    return new AtaSecurityEraseResult(false,
+                        "ATA Security je zamknuté", "Najprv ho odomknite.");
+                if (ident.SecurityFrozen)
+                    return new AtaSecurityEraseResult(false,
+                        "ATA Security je frozen", "Reštartujte alebo odpojte/napojte disk.");
+
+                bool useEnhanced = enhanced && ident.EnhancedEraseSupported;
+                log($"ATA Secure Erase: {(useEnhanced ? "enhanced" : "normal")}");
+
+                SafeFileHandle? handle = null;
+                try
+                {
+                    handle = CreateFileW($@"\\.\PhysicalDrive{diskNumber}",
+                        GenericRead | GenericWrite, FileShareRead | FileShareWrite,
+                        IntPtr.Zero, OpenExisting, 0, IntPtr.Zero);
+                    if (handle.IsInvalid)
+                        return new AtaSecurityEraseResult(false,
+                            "Disk sa nepodarilo otvoriť", "CreateFile " + Marshal.GetLastWin32Error());
+
+                    var addresses = DiscoverAddresses(diskNumber, handle, ident.Model,
+                        out string bridgeProduct);
+                    if (addresses.Count == 0) addresses.Add(new ScsiAddress(0, 0, 0));
+                    log($"Mostík: {(string.IsNullOrWhiteSpace(bridgeProduct) ? "neznámy" : bridgeProduct)}");
+
+                    string lastSense = "";
+                    foreach (var address in addresses)
+                    {
+                        foreach (var variant in BuildSecurityVariants(useEnhanced))
+                        {
+                            log($"Skúšam {variant.Name}...");
+                            var prepPage = SendDirect(handle, address.PathId, address.TargetId,
+                                address.Lun, variant.Prepare, 12, 0, 10,
+                                out byte prepStatus, out string prepSense, out int prepWin32,
+                                out int prepReturned);
+                            if (prepPage is null || prepStatus != 0)
+                            {
+                                lastSense = prepSense;
+                                log($"  PREPARE zlyhal: status={prepStatus} " +
+                                    $"win32={prepWin32} sense={prepSense}");
+                                continue;
+                            }
+
+                            log("  SECURITY ERASE PREPARE OK, posielam SECURITY ERASE UNIT...");
+                            var block = new byte[512]; // control=0, prázdne heslo, zvyšok nuly
+                            bool ok = SendDirectDataOut(handle, address.PathId, address.TargetId,
+                                address.Lun, variant.Erase, 12, block, 900,
+                                out byte eraseStatus, out string eraseSense, out int eraseWin32,
+                                out int eraseReturned);
+
+                            if (ok && eraseStatus == 0)
+                            {
+                                log("  SECURITY ERASE UNIT OK");
+                                var after = ReadIdentifyInfo(diskNumber, 6000);
+                                return new AtaSecurityEraseResult(true,
+                                    "ATA Secure Erase dokončený",
+                                    after is null ? "Stav po erase sa nepodarilo prečítať."
+                                        : "Po erase: " + after.SecurityText);
+                            }
+
+                            log($"  ERASE zlyhal: status={eraseStatus} win32={eraseWin32} " +
+                                $"sense={eraseSense}");
+                            lastSense = eraseSense;
+                        }
+                    }
+
+                    return new AtaSecurityEraseResult(false,
+                        "ATA Secure Erase zlyhal", DescribeSecuritySense(lastSense));
+                }
+                finally
+                {
+                    try { handle?.Dispose(); } catch { }
+                }
+            }
+            catch (Exception ex)
+            {
+                return new AtaSecurityEraseResult(false,
+                    "ATA Secure Erase zlyhal", ex.Message);
+            }
+            finally
+            {
+                LeaveScsi();
+            }
+        }
+    }
+
+    internal static string DescribeSecuritySense(string senseHex)
+    {
+        if (string.IsNullOrWhiteSpace(senseHex)) return "Bez detailu (žiadny sense).";
+        try
+        {
+            var bytes = Convert.FromHexString(senseHex);
+            if (bytes.Length < 4) return "Sense: " + senseHex;
+            bool descriptor = (bytes[0] & 0x7F) is 0x72 or 0x73;
+            int key = descriptor ? bytes[1] & 0x0F : bytes[2] & 0x0F;
+            int asc = descriptor ? bytes[2] : (bytes.Length > 12 ? bytes[12] : 0);
+            int ascq = descriptor ? bytes[3] : (bytes.Length > 13 ? bytes[13] : 0);
+            return (key, asc) switch
+            {
+                (0x05, 0x24) => "USB mostík odmietol ATA Security príkaz " +
+                                "(INVALID FIELD IN CDB). Secure erase potrebuje priame SATA.",
+                (0x05, _) => $"Neplatný príkaz (sense 5/{asc:X2}/{ascq:X2}).",
+                (0x02, _) => "Disk nie je pripravený.",
+                (0x03, _) => "Chyba média.",
+                (0x04, _) => "Chyba hardvéru.",
+                (0x06, _) => "Unit attention – skúste znova.",
+                (0x07, _) => "Data protect – disk je chránený.",
+                _ => $"Sense key={key} asc={asc:X2} ascq={ascq:X2}."
+            };
+        }
+        catch
+        {
+            return "Sense: " + senseHex;
+        }
+    }
+
+    private static List<(string Name, byte[] Prepare, byte[] Erase)> BuildSecurityVariants(
+        bool enhanced)
+    {
+        var list = new List<(string Name, byte[] Prepare, byte[] Erase)>();
+
+        byte EraseFeatures = enhanced ? (byte)0x02 : (byte)0x00;
+        byte[] Cdb12(byte command, byte features)
+        {
+            var cdb = new byte[12];
+            cdb[0] = 0xA1;      // ATA PASS-THROUGH (12)
+            cdb[1] = 0x08;      // rovnaký protokol, aký používa SMART na tomto mostíku
+            cdb[2] = 0x0E;      // flags
+            cdb[3] = features;
+            cdb[4] = 0;         // sector count
+            cdb[5] = 0;         // LBA low
+            cdb[6] = 0;         // LBA mid
+            cdb[7] = 0;         // LBA high
+            cdb[8] = 0xA0;      // device
+            cdb[9] = command;
+            return cdb;
+        }
+
+        byte[] Cdb16(byte command, byte features, byte protocol)
+        {
+            var cdb = new byte[16];
+            cdb[0] = 0x85;      // ATA PASS-THROUGH (16)
+            cdb[1] = protocol;
+            cdb[2] = 0x0E;
+            cdb[3] = 0;
+            cdb[4] = features;
+            cdb[5] = 0;
+            cdb[6] = 0;
+            cdb[7] = 0;
+            cdb[8] = 0;
+            cdb[9] = 0;
+            cdb[10] = 0;
+            cdb[11] = 0;
+            cdb[12] = 0;
+            cdb[13] = 0xA0;
+            cdb[14] = command;
+            return cdb;
+        }
+
+        list.Add(("SAT12", Cdb12(0xF3, 0x00), Cdb12(0xF4, EraseFeatures)));
+        list.Add(("SAT16-PIO", Cdb16(0xF3, 0x00, 0x04), Cdb16(0xF4, EraseFeatures, 0x04)));
+        list.Add(("SAT16-DMA", Cdb16(0xF3, 0x00, 0x08), Cdb16(0xF4, EraseFeatures, 0x08)));
+        if (enhanced)
+        {
+            // Ak enhanced režim mostík odmietne, skúsime normal erase.
+            list.Add(("SAT12-normal", Cdb12(0xF3, 0x00), Cdb12(0xF4, 0x00)));
+            list.Add(("SAT16-PIO-normal", Cdb16(0xF3, 0x00, 0x04),
+                Cdb16(0xF4, 0x00, 0x04)));
+            list.Add(("SAT16-DMA-normal", Cdb16(0xF3, 0x00, 0x08),
+                Cdb16(0xF4, 0x00, 0x08)));
+        }
+        return list;
+    }
+
+    private static bool SendDirectDataOut(SafeFileHandle handle, byte pathId, byte targetId,
+        byte lun, byte[] cdb, byte cdbLength, byte[] dataOut, int timeoutSeconds,
+        out byte scsiStatus, out string senseHex, out int win32, out int returned)
+    {
+        scsiStatus = 0;
+        senseHex = "";
+        win32 = 0;
+        returned = 0;
+
+        int structSize = Marshal.SizeOf<ScsiPassThroughDirect>();
+        const int senseSize = 32;
+        IntPtr data = Marshal.AllocHGlobal(dataOut.Length);
+        IntPtr buffer = Marshal.AllocHGlobal(structSize + senseSize);
+        try
+        {
+            Marshal.Copy(dataOut, 0, data, dataOut.Length);
+            var packet = new ScsiPassThroughDirect
+            {
+                Length = (ushort)structSize,
+                PathId = pathId,
+                TargetId = targetId,
+                Lun = lun,
+                CdbLength = cdbLength,
+                SenseInfoLength = senseSize,
+                DataIn = 0,
+                DataTransferLength = (uint)dataOut.Length,
+                TimeOutValue = (uint)timeoutSeconds,
+                DataBuffer = data,
+                SenseInfoOffset = (uint)structSize,
+                Cdb = PadCdb(cdb)
+            };
+
+            for (int i = 0; i < structSize + senseSize; i++) Marshal.WriteByte(buffer, i, 0);
+            Marshal.StructureToPtr(packet, buffer, false);
+
+            if (!DeviceIoControlPtr(handle, IoctlScsiPassThroughDirect,
+                    buffer, structSize + senseSize, buffer, structSize + senseSize,
+                    out returned, IntPtr.Zero) || returned <= 0)
+            {
+                win32 = Marshal.GetLastWin32Error();
+                return false;
+            }
+
+            var back = Marshal.PtrToStructure<ScsiPassThroughDirect>(buffer);
+            scsiStatus = back.ScsiStatus;
+            var sense = new byte[senseSize];
+            Marshal.Copy(buffer + structSize, sense, 0, senseSize);
+            senseHex = Convert.ToHexString(sense);
+            return scsiStatus == 0;
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(buffer);
+            Marshal.FreeHGlobal(data);
+        }
+    }
 
     private static byte[]? ReadPageScsi(int diskNumber)
         => ReadAtaScsi(diskNumber, 0xB0, 0xD0, 0x01, 0x01, 0x4F, 0xC2, requireSmart: true);

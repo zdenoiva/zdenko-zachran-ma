@@ -291,6 +291,115 @@ internal static class Program
             }
         }
 
+        if (args.Any(a => a.Equals("--ata-secure-erase", StringComparison.OrdinalIgnoreCase)))
+        {
+            var mdPath = Path.Combine(Path.GetTempPath(),
+                "ZdenkoZachranMa-ata-secure-erase.md");
+            var logPath = Path.Combine(Path.GetTempPath(),
+                "ZdenkoZachranMa-ata-secure-erase.log");
+            try
+            {
+                var rest = args.SkipWhile(a => !a.Equals("--ata-secure-erase",
+                    StringComparison.OrdinalIgnoreCase)).Skip(1).ToList();
+                if (rest.Count < 1 || !int.TryParse(rest[0], out int diskNumber))
+                {
+                    File.WriteAllText(mdPath,
+                        "Použitie: --ata-secure-erase <disk> --serial <SN> --confirm <SN> [--enhanced]",
+                        Encoding.UTF8);
+                    return 3;
+                }
+
+                string? serial = null;
+                string? confirm = null;
+                bool enhanced = false;
+                for (int i = 1; i < rest.Count; i++)
+                {
+                    if (rest[i].Equals("--serial", StringComparison.OrdinalIgnoreCase) &&
+                        i + 1 < rest.Count)
+                        serial = rest[++i];
+                    else if (rest[i].Equals("--confirm", StringComparison.OrdinalIgnoreCase) &&
+                             i + 1 < rest.Count)
+                        confirm = rest[++i];
+                    else if (rest[i].Equals("--enhanced", StringComparison.OrdinalIgnoreCase))
+                        enhanced = true;
+                }
+
+                if (string.IsNullOrWhiteSpace(serial) ||
+                    string.IsNullOrWhiteSpace(confirm))
+                {
+                    File.WriteAllText(mdPath,
+                        "Použitie: --ata-secure-erase <disk> --serial <SN> --confirm <SN> [--enhanced]",
+                        Encoding.UTF8);
+                    return 3;
+                }
+
+                var disks = DiskInfoCatalog.LoadAsync(CancellationToken.None)
+                    .GetAwaiter().GetResult();
+                var disk = disks.FirstOrDefault(d => d.Number == diskNumber);
+                if (disk is null)
+                {
+                    File.WriteAllText(mdPath, "Disk sa nenašiel.", Encoding.UTF8);
+                    return 4;
+                }
+
+                var cap = SecureEraseProbe.Query(disk, CancellationToken.None);
+                var md = new StringBuilder();
+                md.AppendLine("# ATA Secure Erase");
+                md.AppendLine();
+                md.Append(cap.ToMarkdown());
+
+                if (!cap.CanAttempt || !cap.IsAta)
+                {
+                    md.AppendLine("## Výsledok: ZABLOKOVANÉ");
+                    md.AppendLine(cap.Reason);
+                    File.WriteAllText(mdPath, md.ToString(), Encoding.UTF8);
+                    return 5;
+                }
+
+                if (!string.Equals(cap.Serial.Trim(), serial.Trim(),
+                        StringComparison.OrdinalIgnoreCase))
+                {
+                    md.AppendLine("## Výsledok: NESPRÁVNE SÉRIOVÉ ČÍSLO");
+                    md.AppendLine($"Disk hlási `{cap.Serial}`, zadané `{serial}`.");
+                    File.WriteAllText(mdPath, md.ToString(), Encoding.UTF8);
+                    return 6;
+                }
+
+                if (!string.Equals(cap.Serial.Trim(), confirm.Trim(),
+                        StringComparison.OrdinalIgnoreCase))
+                {
+                    md.AppendLine("## Výsledok: POTVRDENIE NESEDÍ");
+                    md.AppendLine("Parameter --confirm musí presne zodpovedať sériovému číslu.");
+                    File.WriteAllText(mdPath, md.ToString(), Encoding.UTF8);
+                    return 7;
+                }
+
+                File.WriteAllText(logPath,
+                    "ATA SECURE ERASE START " + DateTime.Now + Environment.NewLine);
+                void LogLine(string line)
+                {
+                    try
+                    {
+                        File.AppendAllText(logPath, line + Environment.NewLine);
+                    }
+                    catch { }
+                }
+
+                var result = AtaSmart.TrySecurityErase(disk.Number, cap.Serial,
+                    enhanced, LogLine);
+                md.AppendLine("## Výsledok: " + (result.Success ? "DOKONČENÉ" : "ZLYHALO"));
+                md.AppendLine(result.Summary);
+                md.AppendLine(result.Detail);
+                File.WriteAllText(mdPath, md.ToString(), Encoding.UTF8);
+                return result.Success ? 0 : 9;
+            }
+            catch (Exception ex)
+            {
+                File.WriteAllText(mdPath, "ATA SECURE ERASE FAIL: " + ex, Encoding.UTF8);
+                return 1;
+            }
+        }
+
         if (args.Any(a => a.Equals("--erase-test", StringComparison.OrdinalIgnoreCase)))
         {
             var mdPath = Path.Combine(Path.GetTempPath(),

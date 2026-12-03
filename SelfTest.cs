@@ -469,6 +469,10 @@ internal static class SelfTest
         Check(ChkdskRunner.DescribeExitCode(0).Contains("chyby", StringComparison.OrdinalIgnoreCase) ||
               ChkdskRunner.DescribeExitCode(0).Length > 0,
             "chkdsk exit kód sa popíše");
+        Check(AtaSmart.DescribeSecuritySense(
+                "720524000000000E000000000000000000000000000000000000000000000000")
+            .Contains("INVALID FIELD", StringComparison.OrdinalIgnoreCase),
+            "ATA Security sense 72/05/24 sa rozpozná");
     }
 
     private static void TestSmartText()

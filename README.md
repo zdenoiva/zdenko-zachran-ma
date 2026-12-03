@@ -1,6 +1,6 @@
 # Zdenko, zachráň ma!
 
-**Verzia 2.50** · © 2026 **Zdenko Ivančík**
+**Verzia 2.51** · © 2026 **Zdenko Ivančík**
 
 Nekomerčné použitie je povolené. **Komerčné použitie je možné len s výslovným
 súhlasom autora.**
@@ -17,7 +17,7 @@ vytvorenie partície sú dostupné len s PowerShellom.
 - GitHub: <https://github.com/zdenoiva/zdenko-zachran-ma>
 - Releases: <https://github.com/zdenoiva/zdenko-zachran-ma/releases>
 - Stránka na stiahnutie: <https://zdenoiva.github.io/zdenko-zachran-ma/>
-- Aktuálna verzia: **2.50**
+- Aktuálna verzia: **2.51**
 
 ## Inštalácia alebo prenosné spustenie
 
@@ -25,7 +25,7 @@ vytvorenie partície sú dostupné len s PowerShellom.
   - **jeden súbor**, self-contained, nepotrebuje .NET ani inštaláciu
   - skopírujte ho na iný počítač a spustite
   - všetky potrebné natívne knižnice sa rozbalia dočasne automaticky
-- **Inštalátor:** `dist\ZachranaDisku-Setup-2.50.exe`
+- **Inštalátor:** `dist\ZachranaDisku-Setup-2.51.exe`
   - po spustení ponúkne dve možnosti:
     - **Nainštalovať do počítača** (Program Files, Štart, odinštalovanie cez
       Nastavenia → Aplikácie)
@@ -266,7 +266,7 @@ winget install JRSoftware.InnoSetup
 .\make-installer.ps1
 ```
 
-Výsledok: `dist\ZachranaDisku-Setup-2.50.exe`.
+Výsledok: `dist\ZachranaDisku-Setup-2.51.exe`.
 
 ## Vydanie novej verzie
 
@@ -289,7 +289,7 @@ Potom commitnite a pushnite `latest.json` a `CHANGELOG.md`:
 
 ```powershell
 git add latest.json CHANGELOG.md
-git commit -m "Release v2.50"
+git commit -m "Release v2.51"
 git push
 ```
 
@@ -329,12 +329,19 @@ VHDX, ktorý sa na konci odpojí a zmaže.
 
 # štandardné vymazanie disku (diskpart clean/format; NIE ATA Secure Erase)
 .\dist\ZachranaDisku.exe --erase-test 1 --serial W3808ZLZ --confirm W3808ZLZ --execute
+
+# ATA Secure Erase (len priame SATA; USB mostíky ho často odmietnu)
+.\dist\ZachranaDisku.exe --ata-secure-erase 1 --serial W3808ZLZ --confirm W3808ZLZ --enhanced
 ```
 
 `--erase-probe` zapíše `ZdenkoZachranMa-erase-probe.json` a `.md` do `%TEMP%`.
-`--erase-test` bez `--execute` je vždy len plán. Ostré ATA Secure Erase /
-NVMe Sanitize zatiaľ nie je implementované; probe slúži na prípravu testovacieho
-hardvéru.
+`--erase-test` bez `--execute` je vždy len plán. ATA Secure Erase je
+experimentálne; NVMe Sanitize/Format NVM sa zatiaľ len deteguje.
+
+Pri USB mostíku ASMedia ASM1153 test ukázal
+`ILLEGAL REQUEST / INVALID FIELD IN CDB` — mostík ATA Security príkaz
+neprepustí. Na secure erase použite priame SATA pripojenie.
+ATA Secure Erase je stále experimentálne: používajte len na testovací disk.
 
 Testuje NTFS boot sector, runlist, MFT záznam s fixupom, LZNT1 a syntetický
 FAT32 obraz. Nepotrebuje administrátora a nepristupuje k fyzickému disku.

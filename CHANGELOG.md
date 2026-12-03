@@ -1,5 +1,21 @@
 # Zdenko, zachráň ma! — changelog
 
+## [2.51] - 2026-12-03
+
+- **ATA Secure Erase – prvý reálny pokus**:
+  - nový CLI `--ata-secure-erase <disk> --serial <SN> --confirm <SN> [--enhanced]`;
+  - `SECURITY ERASE PREPARE` + `SECURITY ERASE UNIT` cez ATA PASS-THROUGH
+    (SAT12, SAT16-PIO, SAT16-DMA, enhanced aj normal fallback);
+  - guard: presná zhoda sériového čísla, systémový/RAID/BitLocker disk sa odmietne;
+  - preklady sense kódov (napr. `72/05/24` = INVALID FIELD IN CDB).
+- **Reálny USB test**: ASMedia ASM1153 odmietol ATA Security príkaz
+  (`ILLEGAL REQUEST / INVALID FIELD IN CDB`). Disk zostal nedotknutý a čitateľný.
+  Secure erase teda potrebuje **priame SATA**, nie tento USB mostík.
+- Štandardné vymazanie cez USB funguje: disk 1 ST1000LM014-1EJ164
+  (SN `W3808ZLZ`) → GPT + NTFS `D:` `ZDENKO TEST`.
+- Overené: selftest, test matrix 10/10, reálne quick erase, bezpečné zlyhanie
+  ATA Secure Erase bez poškodenia disku.
+
 ## [2.50] - 2026-12-03
 
 - **Secure erase probe (len čítanie)**:
