@@ -30,6 +30,7 @@ public sealed class DiskPanel : UserControl
     private DiskLock? _diskLock;
     private bool _busy;
     private bool _loaded;
+    private Task? _loadTask;
 
     public event Action? DiskChanged;
 
@@ -40,15 +41,35 @@ public sealed class DiskPanel : UserControl
         BuildUi();
     }
 
-    public async Task EnsureLoadedAsync()
+    public Task EnsureLoadedAsync()
     {
-        if (!_loaded) await LoadDisksAsync();
+        if (_loaded) return Task.CompletedTask;
+        if (_loadTask is { IsCompleted: false }) return _loadTask;
+        _loadTask = LoadDisksAsync();
+        return _loadTask;
     }
 
     public async Task ReloadAsync()
     {
+        if (_loadTask is { IsCompleted: false }) await _loadTask;
         _loaded = false;
-        await LoadDisksAsync();
+        _loadTask = null;
+        await EnsureLoadedAsync();
+    }
+
+    public async Task<bool> SelectDiskNumberAsync(int number)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(8);
+        while (DateTime.UtcNow < deadline)
+        {
+            await EnsureLoadedAsync().ConfigureAwait(true);
+            if (SelectDiskNumber(number)) return true;
+
+            await Task.Delay(400);
+            _loaded = false;
+            _loadTask = null;
+        }
+        return false;
     }
 
     public bool SelectDiskNumber(int number)

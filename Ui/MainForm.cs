@@ -1274,10 +1274,11 @@ public sealed class MainForm : Form
 
             case RecommendedAction.SurfaceScan:
                 _tabs.SelectedTab = _surfaceTab;
-                await _surface.EnsureLoadedAsync();
-                _surface.SelectDiskNumber(partition.DiskNumber);
                 _statusLabel.Text =
-                    "Spustite „Spustiť kontrolu povrchu“ — overí rýchlosť a vadné bloky celého disku.";
+                    $"Spúšťam kontrolu povrchu disku {partition.DiskNumber}…";
+                await _surface.StartScanAsync(partition.DiskNumber);
+                _statusLabel.Text =
+                    $"Kontrola povrchu disku {partition.DiskNumber} je spustená.";
                 break;
 
             case RecommendedAction.RecoverUnstable:
@@ -1285,12 +1286,21 @@ public sealed class MainForm : Form
                 break;
 
             case RecommendedAction.CreatePartition:
+            {
                 _tabs.SelectedTab = _diskTab;
-                await _disk.EnsureLoadedAsync();
-                _disk.SelectDiskNumber(partition.DiskNumber);
-                _statusLabel.Text =
-                    "Vyberte štýl disku a systém súborov, potom spustite vytvorenie partície.";
+                bool selected = await _disk.SelectDiskNumberAsync(partition.DiskNumber);
+                if (!selected)
+                {
+                    MessageBox.Show(
+                        $"Disk {partition.DiskNumber} sa v záložke Disk nepodarilo vybrať.\n\n" +
+                        "Skúste obnoviť zoznam diskov a akciu spustiť znova.",
+                        "Vytvorenie partície", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
+                _statusLabel.Text = selected
+                    ? $"Disk {partition.DiskNumber} je vybraný. Nastavte možnosti a spustite vytvorenie partície."
+                    : "Disk sa nepodarilo vybrať.";
                 break;
+            }
         }
     }
 

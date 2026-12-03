@@ -1,5 +1,5 @@
 #define MyAppName "Zdenko, zachráň ma!"
-#define MyAppVersion "2.52"
+#define MyAppVersion "2.53"
 #define MyAppPublisher "Zdenko Ivančík"
 #define MyAppExeName "ZachranaDisku.exe"
 #define MyAppId "{{80516B42-DD69-4D58-A61B-6C0C881B6894}"
@@ -31,7 +31,7 @@ SetupLogging=yes
 CloseApplications=yes
 RestartApplications=no
 AllowNoIcons=yes
-VersionInfoVersion=2.52.0.0
+VersionInfoVersion=2.53.0.0
 VersionInfoProductName={#MyAppName}
 VersionInfoProductVersion={#MyAppVersion}
 VersionInfoCompany={#MyAppPublisher}

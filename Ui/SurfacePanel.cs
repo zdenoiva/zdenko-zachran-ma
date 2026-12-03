@@ -78,7 +78,8 @@ public sealed class SurfacePanel : UserControl
         for (int i = 0; i < _diskCombo.Items.Count; i++)
         {
             if (_diskCombo.Items[i] is not DiskInfo disk || disk.Number != number) continue;
-            _diskCombo.SelectedIndex = i;
+            if (_diskCombo.SelectedIndex == i) SelectDisk();
+            else _diskCombo.SelectedIndex = i;
             var job = _jobs.FirstOrDefault(j => j.Disk.Number == number);
             if (job is not null) FocusJob(job);
             return true;
@@ -94,28 +95,19 @@ public sealed class SurfacePanel : UserControl
         await EnsureLoadedAsync();
     }
 
-    /// <summary>Záchrana z nestabilných sektorov: plný sken + ponuka opravy po dokončení.</summary>
-    public async Task StartRecoveryAsync(int diskNumber)
+    /// <summary>
+    /// Počká, kým sa disk objaví v zozname, vyberie ho a spustí plnú kontrolu.
+    /// Používa sa zo Sprievodcu, aby sa test nespustil na nesprávnom disku.
+    /// </summary>
+    public async Task StartScanAsync(int diskNumber, bool promptRepairOnFinish = false)
     {
-        var deadline = DateTime.UtcNow.AddSeconds(8);
-        DiskInfo? disk = null;
-        while (DateTime.UtcNow < deadline)
-        {
-            await EnsureLoadedAsync();
-            disk = _disks.FirstOrDefault(d => d.Number == diskNumber);
-            if (disk is not null) break;
-
-            // Disk sa mohol práve pripojiť; skúsime znovu po krátkej pauze.
-            await Task.Delay(400);
-            _loaded = false;
-            _loadTask = null;
-        }
-
+        var disk = await WaitForDiskAsync(diskNumber).ConfigureAwait(true);
         if (disk is null)
         {
-            MessageBox.Show($"Disk {diskNumber} sa v zozname nenašiel.",
-                "Záchrana z nestabilných sektorov", MessageBoxButtons.OK,
-                MessageBoxIcon.Warning);
+            MessageBox.Show(
+                $"Disk {diskNumber} sa v záložke Povrch nepodarilo vybrať.\n\n" +
+                "Skúste obnoviť zoznam diskov a akciu spustiť znova.",
+                "Kontrola povrchu", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return;
         }
 
@@ -123,8 +115,28 @@ public sealed class SurfacePanel : UserControl
         SelectDisk();
         _startBlock.Value = 0;
         _endBlock.Value = _endBlock.Maximum;
-        await StartTestAsync(promptRepairOnFinish: true);
+        await StartTestAsync(promptRepairOnFinish);
     }
+
+    private async Task<DiskInfo?> WaitForDiskAsync(int diskNumber)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(8);
+        while (DateTime.UtcNow < deadline)
+        {
+            await EnsureLoadedAsync().ConfigureAwait(true);
+            var disk = _disks.FirstOrDefault(d => d.Number == diskNumber);
+            if (disk is not null) return disk;
+
+            await Task.Delay(400);
+            _loaded = false;
+            _loadTask = null;
+        }
+        return null;
+    }
+
+    /// <summary>Záchrana z nestabilných sektorov: plný sken + ponuka opravy po dokončení.</summary>
+    public Task StartRecoveryAsync(int diskNumber)
+        => StartScanAsync(diskNumber, promptRepairOnFinish: true);
 
     private async Task AutoRepairAsync()
     {

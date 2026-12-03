@@ -1,5 +1,20 @@
 # Zdenko, zachráň ma! — changelog
 
+## [2.53] - 2026-12-03
+
+- **Akcia „Plná kontrola povrchu“ zo Sprievodcu už nielen prepne záložku**:
+  - počká až 8 s, kým sa cieľový disk objaví v zozname;
+  - vyberie správny disk v záložke Povrch;
+  - nastaví celý rozsah a **automaticky spustí test**;
+  - to isté platí pre „Záchranu sektorov“.
+- **Výber disku v záložke Disk** je tiež odolný voči pretekom:
+  - `SelectDiskNumberAsync` čaká a v prípade potreby znovu načíta zoznam;
+  - akcia „Vytvoriť partíciu“ už vyberie správny disk.
+- Opravené preteky pri asynchrónnom načítaní zoznamu diskov.
+- Overené cez `--uishot --wizarddisk 1 --wizardaction SurfaceScan`:
+  Povrch mal vybraný disk 1 a test sa spustil.
+- Build, selftest a uismoke prešli.
+
 ## [2.52] - 2026-12-03
 
 - **Test povrchu už nezastaví vypnutie obrazovky**:
