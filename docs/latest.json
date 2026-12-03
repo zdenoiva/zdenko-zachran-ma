@@ -1,20 +1,18 @@
 {
-  "version": "2.50",
-  "tag": "v2.50",
-  "publishedAt": "2026-12-03T08:09:16Z",
+  "version": "2.51",
+  "tag": "v2.51",
+  "publishedAt": "2026-12-03T08:47:01Z",
   "pageUrl": "https://zdenoiva.github.io/zdenko-zachran-ma/",
-  "portableUrl": "https://github.com/zdenoiva/zdenko-zachran-ma/releases/download/v2.50/ZachranaDisku.exe",
-  "installerUrl": "https://github.com/zdenoiva/zdenko-zachran-ma/releases/download/v2.50/ZachranaDisku-Setup-2.50.exe",
-  "sha256": "ec1d999c96512a1b8c4f729022537c4af65dae52c7c721f4dcb2729798346b28",
-  "installerSha256": "7fb8a5c5629cbcac63372a4dd629623c3dcfb336e8ea67c1aafb9d2edd69a359",
-  "size": 52562423,
-  "installerSize": 47521363,
+  "portableUrl": "https://github.com/zdenoiva/zdenko-zachran-ma/releases/download/v2.51/ZachranaDisku.exe",
+  "installerUrl": "https://github.com/zdenoiva/zdenko-zachran-ma/releases/download/v2.51/ZachranaDisku-Setup-2.51.exe",
+  "sha256": "5e0425bf264e335a63fcd549c1eb35e99436c47d9facd22e660c51af7d482abf",
+  "installerSha256": "2cbce81a949629d00a2c9e4b5bb67b21a36a8bd34e7e0df6b51604cbed1c4bc5",
+  "size": 52565869,
+  "installerSize": 47524229,
   "changelog": [
-    "**Secure erase probe (len čítanie)**: ATA: Security feature set, enhanced erase, locked/frozen stav; NVMe: Identify Controller, `FNA` a `SANICAP` – Format NVM / crypto / block / overwrite; výstup do `ZdenkoZachranMa-erase-probe.json` a `.md`.",
-    "**`--erase-test`**: suchý test overí cieľový disk a sériové číslo; `--execute` vykoná štandardné vymazanie aplikácie (diskpart clean/format alebo zápis núl) až po presnej zhode `--serial` a `--confirm`; **ATA Secure Erase / NVMe Sanitize sa zatiaľ nevykonáva**, len deteguje.",
-    "**Oprava zaseknutia NVMe probe**: systémový disk sa neprobeuje a NVMe Identify už nepoužíva problematickú query-property cestu.",
-    "**Reálny test na USB disku**: ST1000LM014-1EJ164, SN `W3808ZLZ` – quick erase → GPT + MSR + nová NTFS partícia `D:` s labelom `ZDENKO TEST`.",
-    "Testovacia matica obsahuje aj `Secure erase probe`.",
-    "Overené: probe, dry-run, ostré vymazanie a následné overenie disku."
+    "**ATA Secure Erase – prvý reálny pokus**: nový CLI `--ata-secure-erase <disk> --serial <SN> --confirm <SN> [--enhanced]`; `SECURITY ERASE PREPARE` + `SECURITY ERASE UNIT` cez ATA PASS-THROUGH (SAT12, SAT16-PIO, SAT16-DMA, enhanced aj normal fallback); guard: presná zhoda sériového čísla, systémový/RAID/BitLocker disk sa odmietne; preklady sense kódov (napr. `72/05/24` = INVALID FIELD IN CDB).",
+    "**Reálny USB test**: ASMedia ASM1153 odmietol ATA Security príkaz (`ILLEGAL REQUEST / INVALID FIELD IN CDB`). Disk zostal nedotknutý a čitateľný. Secure erase teda potrebuje **priame SATA**, nie tento USB mostík.",
+    "Štandardné vymazanie cez USB funguje: disk 1 ST1000LM014-1EJ164 (SN `W3808ZLZ`) → GPT + NTFS `D:` `ZDENKO TEST`.",
+    "Overené: selftest, test matrix 10/10, reálne quick erase, bezpečné zlyhanie ATA Secure Erase bez poškodenia disku."
   ]
 }
