@@ -72,6 +72,19 @@ public sealed class DiskPanel : UserControl
         return false;
     }
 
+    /// <summary>
+    /// Akcia zo Sprievodcu „Vytvoriť partíciu“: nastaví rýchle vyčistenie
+    /// a vytvorenie jednej partície, potom otvorí potvrdenie a spustí operáciu.
+    /// </summary>
+    public async Task StartCreatePartitionAsync()
+    {
+        if (_busy || _selected is null) return;
+        _rdoQuick.Checked = true;
+        _chkCreate.Checked = true;
+        UpdateMode();
+        await EraseAsync();
+    }
+
     public bool SelectDiskNumber(int number)
     {
         for (int i = 0; i < _diskCombo.Items.Count; i++)

@@ -1,5 +1,20 @@
 # Zdenko, zachráň ma! — changelog
 
+## [2.54] - 2026-12-03
+
+- **Audit všetkých akcií Sprievodcu**:
+  - `Skopírovať súbory`, `Hĺbková záchrana`, `Skúsiť NTFS/FAT32` otvoria
+    zdroj a načítajú zoznam súborov; kopírovanie si vyžaduje cieľ, preto sa
+    nespúšťa naslepo.
+  - `Opraviť`, `Obnoviť boot sector`, `Obnoviť FAT1 z FAT2`, `Priradiť písmeno`
+    sa spúšťajú priamo s potvrdením.
+  - `Plná kontrola povrchu` a `Záchrana sektorov` vyberú disk a spustia akciu.
+  - **`Vytvoriť partíciu`** už nielen prepne záložku: vyberie správny disk,
+    nastaví rýchle vyčistenie + vytvorenie jednej partície a otvorí štandardné
+    potvrdenie; po potvrdení operáciu hneď spustí.
+- Opravené je aj čakanie na načítanie zoznamu diskov v záložke Disk.
+- Build, selftest, uismoke a kontrola `SurfaceScan` cez `--uishot` prešli.
+
 ## [2.53] - 2026-12-03
 
 - **Akcia „Plná kontrola povrchu“ zo Sprievodcu už nielen prepne záložku**:

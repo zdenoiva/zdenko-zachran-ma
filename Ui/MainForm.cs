@@ -1297,8 +1297,10 @@ public sealed class MainForm : Form
                         "Vytvorenie partície", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
                 _statusLabel.Text = selected
-                    ? $"Disk {partition.DiskNumber} je vybraný. Nastavte možnosti a spustite vytvorenie partície."
+                    ? $"Disk {partition.DiskNumber} je vybraný. Otváram vytvorenie partície…"
                     : "Disk sa nepodarilo vybrať.";
+                if (selected)
+                    await _disk.StartCreatePartitionAsync();
                 break;
             }
         }
