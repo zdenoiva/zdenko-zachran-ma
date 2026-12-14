@@ -1,17 +1,17 @@
 {
-  "version": "2.54",
-  "tag": "v2.54",
-  "publishedAt": "2026-12-03T09:41:05Z",
+  "version": "2.55",
+  "tag": "v2.55",
+  "publishedAt": "2026-12-14T15:06:42Z",
   "pageUrl": "https://zdenoiva.github.io/zdenko-zachran-ma/",
-  "portableUrl": "https://github.com/zdenoiva/zdenko-zachran-ma/releases/download/v2.54/ZachranaDisku.exe",
-  "installerUrl": "https://github.com/zdenoiva/zdenko-zachran-ma/releases/download/v2.54/ZachranaDisku-Setup-2.54.exe",
-  "sha256": "8de59baffa7d84488652f5fc555b75ccab41df7c5ab13f1d61b064d3e29e6aa8",
-  "installerSha256": "7ef68b041f992cea95f05708d8b99db2d1972b69cb18f1a5647481662eedf3ac",
-  "size": 52567369,
-  "installerSize": 47524233,
+  "portableUrl": "https://github.com/zdenoiva/zdenko-zachran-ma/releases/download/v2.55/ZachranaDisku.exe",
+  "installerUrl": "https://github.com/zdenoiva/zdenko-zachran-ma/releases/download/v2.55/ZachranaDisku-Setup-2.55.exe",
+  "sha256": "f141b243edd1b3c26206548ac9ee499402683b2308ffc7409612941140d66af0",
+  "installerSha256": "abb3179e56887f496652a96f9bbbf400874863e2f1ac8d1ef71031a03c52337c",
+  "size": 52569832,
+  "installerSize": 47521228,
   "changelog": [
-    "**Audit všetkých akcií Sprievodcu**: `Skopírovať súbory`, `Hĺbková záchrana`, `Skúsiť NTFS/FAT32` otvoria zdroj a načítajú zoznam súborov; kopírovanie si vyžaduje cieľ, preto sa nespúšťa naslepo. `Opraviť`, `Obnoviť boot sector`, `Obnoviť FAT1 z FAT2`, `Priradiť písmeno` sa spúšťajú priamo s potvrdením. `Plná kontrola povrchu` a `Záchrana sektorov` vyberú disk a spustia akciu. **`Vytvoriť partíciu`** už nielen prepne záložku: vyberie správny disk, nastaví rýchle vyčistenie + vytvorenie jednej partície a otvorí štandardné potvrdenie; po potvrdení operáciu hneď spustí.",
-    "Opravené je aj čakanie na načítanie zoznamu diskov v záložke Disk.",
-    "Build, selftest, uismoke a kontrola `SurfaceScan` cez `--uishot` prešli."
+    "**Oprava falošného BitLockeru na diskoch so serverovou recovery partíciou**: aplikácia používala GPT GUID `DE94BBA4-06D1-4D40-A16A-BFD50179D6AC` na detekciu BitLockeru, ale ten patrí **Recovery** partícii; na RAID 1 diskoch zo servera preto záložka Disk hlásila BitLocker, hoci data boli normálne NTFS; BitLocker sa teraz rozpoznáva podľa `-FVE-FS-` v boot sectore alebo podľa typu partície s textom „BitLocker“, nie podľa Recovery GUID.",
+    "Pridané testy: Recovery GPT typ sa nezamieňa s BitLockerom, recovery partícia s NTFS boot sectorom sa načíta ako NTFS.",
+    "Build, selftest a uismoke prešli."
   ]
 }
