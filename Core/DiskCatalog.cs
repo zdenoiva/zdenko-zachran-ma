@@ -459,12 +459,12 @@ public static class DiskCatalog
         return result;
     }
 
-    private static bool IsBitLockerPartition(DiskPartition partition)
+    internal static bool IsBitLockerPartition(DiskPartition partition)
     {
-        const string guid = "DE94BBA4-06D1-4D40-A16A-BFD50179D6AC";
-        if (!string.IsNullOrWhiteSpace(partition.GptType) &&
-            partition.GptType.Contains(guid, StringComparison.OrdinalIgnoreCase))
-            return true;
+        // BitLocker nemá vlastný GPT typ. Zväzok bývá Basic Data a rozpozná sa
+        // podľa "-FVE-FS-" v boot sectore. GUID DE94BBA4-… je Recovery, nie
+        // BitLocker — jeho použitie tu spôsobovalo falošný BitLocker na diskoch
+        // so serverovou recovery partíciou (napr. RAID 1 členy).
         return !string.IsNullOrWhiteSpace(partition.PartitionType) &&
                partition.PartitionType.Contains("BitLocker", StringComparison.OrdinalIgnoreCase);
     }

@@ -23,6 +23,7 @@ internal static class SelfTest
         TestFat32();
         TestSmartText();
         TestBitLockerDetection();
+        TestRecoveryPartitionDetection();
         TestFileSystemSignatures();
         TestUnsupportedImage();
         TestUnsupportedDiagnosis();
@@ -274,6 +275,65 @@ internal static class SelfTest
         boot[10] = (byte)'-';
         Check(DiskCatalog.DetectFileSystem(boot) == FileSystemKind.BitLocker,
             "BitLocker signatúra sa rozpozná");
+
+        var recovery = new DiskPartition
+        {
+            GptType = DiskPartition.RecoveryGptType,
+            PartitionType = "Recovery"
+        };
+        Check(!DiskCatalog.IsBitLockerPartition(recovery),
+            "Recovery GPT typ sa nezamieňa s BitLockerom");
+
+        var bitLockerType = new DiskPartition { PartitionType = "BitLocker" };
+        Check(DiskCatalog.IsBitLockerPartition(bitLockerType),
+            "BitLocker podľa typu partície sa rozpozná");
+    }
+
+    private static void TestRecoveryPartitionDetection()
+    {
+        string? path = null;
+        try
+        {
+            var boot = new byte[512];
+            Encoding.ASCII.GetBytes("NTFS    ").CopyTo(boot, 3);
+            Bin.W16(boot, 0x0B, 512);
+            boot[0x0D] = 8;
+            Bin.W64(boot, 0x28, 100_000);
+            Bin.W64(boot, 0x30, 4);
+            Bin.W64(boot, 0x38, 8);
+            boot[0x40] = unchecked((byte)(sbyte)-10);
+            boot[0x44] = unchecked((byte)(sbyte)-12);
+            Bin.W64(boot, 0x48, 0x1122334455667788UL);
+            Bin.W16(boot, 510, 0xAA55);
+
+            path = Path.Combine(Path.GetTempPath(),
+                $"zdenko-recovery-{Guid.NewGuid():N}.img");
+            var image = new byte[1024 * 1024];
+            boot.CopyTo(image, 0);
+            File.WriteAllBytes(path, image);
+
+            using var disk = RawDisk.OpenFile(path);
+            var part = new DiskPartition
+            {
+                Offset = 0,
+                Length = image.Length,
+                SectorSize = 512,
+                DiskSize = image.Length,
+                GptType = DiskPartition.RecoveryGptType,
+                PartitionType = "Recovery"
+            };
+            Check(DiskCatalog.DetectFileSystem(disk, part) == FileSystemKind.Ntfs,
+                "Recovery partícia s NTFS sa nezobrazí ako BitLocker");
+        }
+        catch (Exception ex)
+        {
+            Lines.Add("FAIL Recovery/BitLocker: " + ex);
+            _failed++;
+        }
+        finally
+        {
+            try { if (path is not null && File.Exists(path)) File.Delete(path); } catch { }
+        }
     }
 
     private static void TestFileSystemSignatures()

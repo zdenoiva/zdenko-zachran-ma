@@ -1,5 +1,19 @@
 # Zdenko, zachráň ma! — changelog
 
+## [2.55] - 2026-12-14
+
+- **Oprava falošného BitLockeru na diskoch so serverovou recovery partíciou**:
+  - aplikácia používala GPT GUID `DE94BBA4-06D1-4D40-A16A-BFD50179D6AC`
+    na detekciu BitLockeru, ale ten patrí **Recovery** partícii;
+  - na RAID 1 diskoch zo servera preto záložka Disk hlásila BitLocker,
+    hoci data boli normálne NTFS;
+  - BitLocker sa teraz rozpoznáva podľa `-FVE-FS-` v boot sectore alebo
+    podľa typu partície s textom „BitLocker“, nie podľa Recovery GUID.
+- Pridané testy:
+  - Recovery GPT typ sa nezamieňa s BitLockerom,
+  - recovery partícia s NTFS boot sectorom sa načíta ako NTFS.
+- Build, selftest a uismoke prešli.
+
 ## [2.54] - 2026-12-03
 
 - **Audit všetkých akcií Sprievodcu**:
